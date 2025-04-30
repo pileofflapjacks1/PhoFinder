@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 220 14.3% 14.1%;
+    
+    --primary: 0 74% 45%;
+    --primary-light: 0 74% 60%;
+    --primary-dark: 0 74% 35%;
+    
+    --secondary: 150 48% 28%;
+    --secondary-light: 150 48% 38%;
+    --secondary-dark: 150 48% 22%;
+    
+    --accent: 33 87% 65%;
+    --accent-light: 33 87% 75%;
+    --accent-dark: 33 87% 55%;
+    
+    --muted: 0 0% 96%;
+    --muted-foreground: 25 5.3% 44.7%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 14.3% 4.1%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 20 14.3% 4.1%;
+    
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 60 9.1% 97.8%;
+    
+    --ring: 150 48% 28%;
+    --radius: 0.5rem;
+    
+    --chart-1: 0 74% 45%;
+    --chart-2: 150 48% 28%;
+    --chart-3: 33 87% 65%;
+    --chart-4: 220 70% 50%;
+    --chart-5: 280 60% 50%;
+    
+    /* Neutral custom colors */
+    --neutral-light: 220 20% 98%;
+    --neutral-medium: 220 13% 91%;
+    --neutral-dark: 220 14% 14%;
+  }
+
+  .dark {
+    --background: 224 71% 4%;
+    --foreground: 213 31% 91%;
+    
+    --primary: 0 70% 45%;
+    --primary-light: 0 70% 55%;
+    --primary-dark: 0 70% 35%;
+    
+    --secondary: 150 45% 25%;
+    --secondary-light: 150 45% 35%;
+    --secondary-dark: 150 45% 20%;
+    
+    --accent: 33 85% 60%;
+    --accent-light: 33 85% 70%;
+    --accent-dark: 33 85% 50%;
+    
+    --muted: 223 47% 11%;
+    --muted-foreground: 215 20.2% 65.1%;
+    
+    --popover: 224 71% 4%;
+    --popover-foreground: 215 20.2% 65.1%;
+    
+    --card: 224 71% 4%;
+    --card-foreground: 213 31% 91%;
+    
+    --border: 216 34% 17%;
+    --input: 216 34% 17%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    
+    --ring: 150 45% 25%;
+    
+    /* Neutral custom colors - dark mode */
+    --neutral-light: 220 15% 15%;
+    --neutral-medium: 220 13% 25%;
+    --neutral-dark: 220 15% 85%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+/* Noodle Pattern Background */
+.noodle-pattern {
+  background-image: url("data:image/svg+xml;utf8,<svg width='60' height='60' xmlns='http://www.w3.org/2000/svg'><path d='M10 10C15 15, 10 35, 30 30S50 15, 50 50' stroke='rgba(246, 173, 85, 0.1)' fill='none' stroke-width='2'/></svg>");
+  background-repeat: repeat;
+}
+
+/* Star Rating Styles */
+.rating-stars i {
+  color: hsl(var(--neutral-medium));
+  transition: color 0.2s;
+}
+
+.rating-stars i.active {
+  color: hsl(var(--accent));
+}
+
+/* Rating Input Styles */
+.rating-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  cursor: pointer;
+}
+
+.rating-input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  cursor: pointer;
+}
+
+.rating-input {
+  height: 8px;
+  border-radius: 5px;
+  appearance: none;
+  background: hsl(var(--neutral-medium));
+  outline: none;
+}
+
+/* Rating Bar Styles */
+.rating-bar {
+  height: 8px;
+  border-radius: 4px;
+}
+
+/* Custom font classes */
+.font-heading {
+  font-family: 'Montserrat', sans-serif;
+}
+
+.font-body {
+  font-family: 'Open Sans', sans-serif;
+}

@@ -1,0 +1,267 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { z } from "zod";
+import { 
+  insertRestaurantSchema, 
+  insertReviewSchema, 
+  insertCriteriaRatingSchema
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // API prefix for all routes
+  const API_PREFIX = "/api";
+  
+  // Restaurants routes
+  app.get(`${API_PREFIX}/restaurants`, async (_req, res) => {
+    try {
+      const restaurants = await storage.getRestaurantsWithRatings();
+      res.json(restaurants);
+    } catch (error) {
+      console.error("Error getting restaurants:", error);
+      res.status(500).json({ message: "Error fetching restaurants" });
+    }
+  });
+  
+  app.get(`${API_PREFIX}/restaurants/search`, async (req, res) => {
+    try {
+      const query = req.query.q as string || "";
+      const lat = req.query.lat ? parseFloat(req.query.lat as string) : undefined;
+      const lng = req.query.lng ? parseFloat(req.query.lng as string) : undefined;
+      
+      const restaurants = await storage.searchRestaurants(query, lat, lng);
+      res.json(restaurants);
+    } catch (error) {
+      console.error("Error searching restaurants:", error);
+      res.status(500).json({ message: "Error searching restaurants" });
+    }
+  });
+  
+  app.get(`${API_PREFIX}/restaurants/nearby`, async (req, res) => {
+    try {
+      const { lat, lng, limit } = req.query;
+      
+      if (!lat || !lng) {
+        return res.status(400).json({ message: "Latitude and longitude are required" });
+      }
+      
+      const latitude = parseFloat(lat as string);
+      const longitude = parseFloat(lng as string);
+      const limitValue = limit ? parseInt(limit as string) : 5;
+      
+      const restaurants = await storage.getNearbyRestaurants(latitude, longitude, limitValue);
+      res.json(restaurants);
+    } catch (error) {
+      console.error("Error getting nearby restaurants:", error);
+      res.status(500).json({ message: "Error fetching nearby restaurants" });
+    }
+  });
+  
+  app.get(`${API_PREFIX}/restaurants/:id`, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      
+      const restaurant = await storage.getRestaurantWithRatings(id);
+      if (!restaurant) {
+        return res.status(404).json({ message: "Restaurant not found" });
+      }
+      
+      res.json(restaurant);
+    } catch (error) {
+      console.error("Error getting restaurant:", error);
+      res.status(500).json({ message: "Error fetching restaurant details" });
+    }
+  });
+  
+  app.post(`${API_PREFIX}/restaurants`, async (req, res) => {
+    try {
+      const validationResult = insertRestaurantSchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ message: "Invalid restaurant data", errors: validationResult.error });
+      }
+      
+      const restaurant = await storage.createRestaurant(validationResult.data);
+      res.status(201).json(restaurant);
+    } catch (error) {
+      console.error("Error creating restaurant:", error);
+      res.status(500).json({ message: "Error creating restaurant" });
+    }
+  });
+  
+  app.put(`${API_PREFIX}/restaurants/:id`, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      
+      const validationResult = insertRestaurantSchema.partial().safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ message: "Invalid restaurant data", errors: validationResult.error });
+      }
+      
+      const restaurant = await storage.updateRestaurant(id, validationResult.data);
+      if (!restaurant) {
+        return res.status(404).json({ message: "Restaurant not found" });
+      }
+      
+      res.json(restaurant);
+    } catch (error) {
+      console.error("Error updating restaurant:", error);
+      res.status(500).json({ message: "Error updating restaurant" });
+    }
+  });
+  
+  app.delete(`${API_PREFIX}/restaurants/:id`, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      
+      const success = await storage.deleteRestaurant(id);
+      if (!success) {
+        return res.status(404).json({ message: "Restaurant not found" });
+      }
+      
+      res.json({ message: "Restaurant deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting restaurant:", error);
+      res.status(500).json({ message: "Error deleting restaurant" });
+    }
+  });
+  
+  // Reviews routes
+  app.get(`${API_PREFIX}/restaurants/:id/reviews`, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      
+      const reviews = await storage.getReviewsForRestaurant(id);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error getting reviews:", error);
+      res.status(500).json({ message: "Error fetching reviews" });
+    }
+  });
+  
+  app.post(`${API_PREFIX}/restaurants/:id/reviews`, async (req, res) => {
+    try {
+      const restaurantId = parseInt(req.params.id);
+      if (isNaN(restaurantId)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      
+      // Validate review schema
+      const reviewSchema = insertReviewSchema.extend({
+        criteriaRatings: z.array(
+          z.object({
+            criteriaId: z.number(),
+            rating: z.number().min(1).max(5)
+          })
+        )
+      });
+      
+      const validationResult = reviewSchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ message: "Invalid review data", errors: validationResult.error });
+      }
+      
+      const { criteriaRatings, ...reviewData } = validationResult.data;
+      
+      // Create the review with criteria ratings
+      const review = await storage.createReview(
+        { ...reviewData, restaurantId },
+        criteriaRatings
+      );
+      
+      res.status(201).json(review);
+    } catch (error) {
+      console.error("Error creating review:", error);
+      res.status(500).json({ message: "Error creating review" });
+    }
+  });
+  
+  // Criteria routes
+  app.get(`${API_PREFIX}/criteria`, async (_req, res) => {
+    try {
+      const criteria = await storage.getAllCriteria();
+      res.json(criteria);
+    } catch (error) {
+      console.error("Error getting criteria:", error);
+      res.status(500).json({ message: "Error fetching criteria" });
+    }
+  });
+  
+  // Featured dishes routes
+  app.get(`${API_PREFIX}/featured-dishes`, async (_req, res) => {
+    try {
+      const dishes = await storage.getAllFeaturedDishes();
+      res.json(dishes);
+    } catch (error) {
+      console.error("Error getting featured dishes:", error);
+      res.status(500).json({ message: "Error fetching featured dishes" });
+    }
+  });
+  
+  // Users (simplified)
+  app.post(`${API_PREFIX}/users/register`, async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
+      }
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(409).json({ message: "Username already exists" });
+      }
+      
+      // Create user (in a real app, we would hash the password)
+      const user = await storage.createUser({ username, password });
+      
+      // Return user without password
+      const { password: _, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error registering user:", error);
+      res.status(500).json({ message: "Error registering user" });
+    }
+  });
+  
+  app.post(`${API_PREFIX}/users/login`, async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
+      }
+      
+      // Find user by username
+      const user = await storage.getUserByUsername(username);
+      if (!user || user.password !== password) { // In real app, compare hashed passwords
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+      
+      // Return user without password
+      const { password: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error logging in:", error);
+      res.status(500).json({ message: "Error during login" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
