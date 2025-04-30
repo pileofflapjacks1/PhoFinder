@@ -9,14 +9,36 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { IceCreamBowl, Search, Menu, X, User, LogOut } from 'lucide-react';
+import { IceCreamBowl, Search, Menu, X, User, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 
 export default function Header() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const { user, logoutMutation } = useAuth();
+  
+  // Check if user is admin
+  React.useEffect(() => {
+    if (user) {
+      const checkAdmin = async () => {
+        try {
+          const res = await fetch('/api/admin/check');
+          if (res.ok) {
+            const data = await res.json();
+            setIsAdmin(data.isAdmin);
+          }
+        } catch (error) {
+          console.error('Error checking admin status:', error);
+        }
+      };
+      
+      checkAdmin();
+    } else {
+      setIsAdmin(false);
+    }
+  }, [user]);
   
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,6 +135,16 @@ export default function Header() {
                       </p>
                     </div>
                   </div>
+                  
+                  {isAdmin && (
+                    <Link href="/admin">
+                      <DropdownMenuItem className="cursor-pointer">
+                        <ShieldCheck className="mr-2 h-4 w-4" />
+                        <span>Admin Dashboard</span>
+                      </DropdownMenuItem>
+                    </Link>
+                  )}
+                  
                   <DropdownMenuItem
                     className="cursor-pointer text-red-600 focus:text-red-600"
                     onClick={handleLogout}

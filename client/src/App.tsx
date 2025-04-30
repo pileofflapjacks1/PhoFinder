@@ -8,6 +8,7 @@ import Home from "@/pages/home";
 import RestaurantDetails from "@/pages/restaurant-details";
 import AddReview from "@/pages/add-review";
 import AuthPage from "@/pages/auth-page";
+import AdminDashboard from "@/pages/admin-dashboard";
 import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/restaurants/:id" component={RestaurantDetails}/>
       <ProtectedRoute path="/restaurants/:id/review" component={AddReview}/>
       <Route path="/auth" component={AuthPage}/>
+      <ProtectedRoute path="/admin" component={AdminDashboard}/>
       <Route component={NotFound} />
     </Switch>
   );
