@@ -8,6 +8,7 @@ export async function seedDatabase() {
     // Create default user
     const defaultUser = await storage.createUser({
       username: "admin",
+      email: "admin@example.com",
       password: "admin"
     });
     
