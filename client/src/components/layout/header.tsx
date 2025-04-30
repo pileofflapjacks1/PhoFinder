@@ -26,15 +26,13 @@ export default function Header() {
     <header className="bg-white shadow-md">
       <div className="container mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between">
         <div className="flex items-center mb-3 md:mb-0">
-          <Link href="/">
-            <a className="flex items-center">
-              <div className="text-primary mr-2">
-                <IceCreamBowl className="h-8 w-8" />
-              </div>
-              <h1 className="font-heading font-bold text-2xl tracking-tight">
-                Phở<span className="text-secondary">Nomenon</span>
-              </h1>
-            </a>
+          <Link href="/" className="flex items-center">
+            <div className="text-primary mr-2">
+              <IceCreamBowl className="h-8 w-8" />
+            </div>
+            <h1 className="font-heading font-bold text-2xl tracking-tight">
+              Phở<span className="text-secondary">Nomenon</span>
+            </h1>
           </Link>
         </div>
         
@@ -72,16 +70,12 @@ export default function Header() {
         
         <nav className={`flex flex-col md:flex-row items-center space-y-3 md:space-y-0 md:space-x-6 w-full md:w-auto ${menuOpen ? 'block' : 'hidden md:flex'}`}>
           {navigation.map((item) => (
-            <Link key={item.name} href={item.href}>
-              <a className="text-neutral-dark hover:text-primary font-medium transition-colors">
-                {item.name}
-              </a>
+            <Link key={item.name} href={item.href} className="text-neutral-dark hover:text-primary font-medium transition-colors">
+              {item.name}
             </Link>
           ))}
-          <Link href="/restaurants/1/review">
-            <a className="bg-primary hover:bg-primary-dark text-white font-medium px-4 py-2 rounded-full transition-colors">
-              <span className="mr-1">+</span> Add Review
-            </a>
+          <Link href="/restaurants/1/review" className="bg-primary hover:bg-primary-dark text-white font-medium px-4 py-2 rounded-full transition-colors">
+            <span className="mr-1">+</span> Add Review
           </Link>
         </nav>
       </div>

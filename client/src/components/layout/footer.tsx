@@ -36,10 +36,10 @@ export default function Footer() {
           <div>
             <h3 className="font-heading font-bold text-lg mb-4">Explore</h3>
             <ul className="space-y-2">
-              <li><Link href="/"><a className="text-neutral-medium hover:text-white transition-colors">Home</a></Link></li>
-              <li><Link href="/?sort=rating"><a className="text-neutral-medium hover:text-white transition-colors">Top Rated</a></Link></li>
-              <li><Link href="/?nearby=true"><a className="text-neutral-medium hover:text-white transition-colors">Near Me</a></Link></li>
-              <li><Link href="/restaurants/1/review"><a className="text-neutral-medium hover:text-white transition-colors">Write a Review</a></Link></li>
+              <li><Link href="/" className="text-neutral-medium hover:text-white transition-colors">Home</Link></li>
+              <li><Link href="/?sort=rating" className="text-neutral-medium hover:text-white transition-colors">Top Rated</Link></li>
+              <li><Link href="/?nearby=true" className="text-neutral-medium hover:text-white transition-colors">Near Me</Link></li>
+              <li><Link href="/restaurants/1/review" className="text-neutral-medium hover:text-white transition-colors">Write a Review</Link></li>
               <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Restaurant Owners</a></li>
             </ul>
           </div>

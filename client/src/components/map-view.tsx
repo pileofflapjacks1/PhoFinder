@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Navigation } from 'lucide-react';
+import { MapPin, Navigation, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StarRating } from '@/components/ui/star-rating';
 import { Link } from 'wouter';
@@ -193,8 +193,11 @@ export default function MapView({
         <div className={`map-container ${height} relative flex items-center justify-center bg-gray-100`}>
           <div className="text-center p-4">
             <MapPin className="h-10 w-10 text-primary mx-auto mb-3" />
-            <p className="text-lg font-medium">Map Loading...</p>
-            <p className="text-sm text-gray-500">The map will appear here shortly</p>
+            <p className="text-lg font-medium">Map Unavailable</p>
+            <p className="text-sm text-gray-500 mb-2">Map integration requires a Google Maps API key</p>
+            <div className="text-xs text-gray-400">
+              Set VITE_GOOGLE_MAPS_API_KEY in your environment variables
+            </div>
           </div>
         </div>
       </div>
@@ -214,26 +217,24 @@ export default function MapView({
         
         <div className="space-y-3">
           {(nearbyRestaurants || restaurants.slice(0, 3)).map(restaurant => (
-            <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
-              <a className="flex items-center border-b border-neutral-medium pb-2">
-                <div className="h-12 w-12 rounded-full overflow-hidden mr-3 flex-shrink-0">
-                  <img 
-                    src={restaurant.imageUrl} 
-                    alt={`${restaurant.name} Thumbnail`} 
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-grow">
-                  <h5 className="font-medium">{restaurant.name}</h5>
-                  <p className="text-sm text-neutral-dark">
-                    {getDistanceText(restaurant.distance)}
-                  </p>
-                </div>
-                <div className="flex items-center">
-                  <span className="text-primary font-medium mr-2">{restaurant.averageRating.toFixed(1)}</span>
-                  <ArrowRight className="h-4 w-4 text-neutral-dark" />
-                </div>
-              </a>
+            <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`} className="flex items-center border-b border-neutral-medium pb-2">
+              <div className="h-12 w-12 rounded-full overflow-hidden mr-3 flex-shrink-0">
+                <img 
+                  src={restaurant.imageUrl} 
+                  alt={`${restaurant.name} Thumbnail`} 
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex-grow">
+                <h5 className="font-medium">{restaurant.name}</h5>
+                <p className="text-sm text-neutral-dark">
+                  {getDistanceText(restaurant.distance)}
+                </p>
+              </div>
+              <div className="flex items-center">
+                <span className="text-primary font-medium mr-2">{restaurant.averageRating.toFixed(1)}</span>
+                <ArrowRight className="h-4 w-4 text-neutral-dark" />
+              </div>
             </Link>
           ))}
         </div>
