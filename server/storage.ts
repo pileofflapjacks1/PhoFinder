@@ -46,6 +46,7 @@ export interface IStorage {
   
   // Criteria methods
   getAllCriteria(): Promise<ReviewCriteria[]>;
+  createReviewCriteria(criteria: { id: number, name: string, description: string }): Promise<ReviewCriteria>;
   
   // Featured dish methods
   getAllFeaturedDishes(): Promise<FeaturedDish[]>;
@@ -290,6 +291,14 @@ export class DatabaseStorage implements IStorage {
   // Criteria methods
   async getAllCriteria(): Promise<ReviewCriteria[]> {
     return db.select().from(reviewCriteria);
+  }
+  
+  async createReviewCriteria(criteria: { id: number, name: string, description: string }): Promise<ReviewCriteria> {
+    const [result] = await db
+      .insert(reviewCriteria)
+      .values(criteria)
+      .returning();
+    return result;
   }
   
   // Featured dish methods
