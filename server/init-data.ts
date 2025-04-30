@@ -5,14 +5,20 @@ export async function seedDatabase() {
   try {
     console.log("Initializing database with seed data...");
     
-    // Create default user
-    const defaultUser = await storage.createUser({
-      username: "admin",
-      email: "admin@example.com",
-      password: "admin"
-    });
+    // Check if default user exists
+    let defaultUser = await storage.getUserByUsername("admin");
     
-    console.log("Created default user:", defaultUser.id);
+    if (!defaultUser) {
+      // Create default user if it doesn't exist
+      defaultUser = await storage.createUser({
+        username: "admin",
+        email: "admin@example.com",
+        password: "admin"
+      });
+      console.log("Created default user:", defaultUser.id);
+    } else {
+      console.log("Default user already exists, skipping creation");
+    }
     
     // Add review criteria
     const criteriaBroth = await storage.getAllCriteria();
