@@ -18,13 +18,12 @@ const BowlIcon: React.FC<{ filled?: boolean; className?: string }> = ({
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M19.25 10H4.75C3.233 10 2 11.233 2 12.75v.5a6.75 6.75 0 0 0 6.75 6.75h6.5A6.75 6.75 0 0 0 22 13.25v-.5C22 11.233 20.767 10 19.25 10Z" />
-    <path
-      d="M12 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
-      fill={filled ? "currentColor" : "none"}
-    />
-    <path d="M6 10V7a6 6 0 0 1 12 0v3" />
-    <path d="M15 19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2" />
+    {/* Bowl shape */}
+    <path d="M4 10h16c1 0 2 1 2 2v1a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7v-1c0-1 1-2 2-2z" />
+    {/* Soup surface */}
+    <path d="M6 13h12" />
+    {/* Steam rising */}
+    <path d="M10 8c0-1 .5-2 1-2s1 1 1 2m2-2c0-1 .5-2 1-2s1 1 1 2" />
   </svg>
 );
 
@@ -67,7 +66,11 @@ const NoodleIcon: React.FC<{ filled?: boolean; className?: string }> = ({
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M10 6V2m4 4V2M3 12h18m-3 4c-.5-1-1.5-2-3.5-2s-3 1-3.5 2m7 0c.5 1 1.5 2 3.5 2m-10.5-2c-.5 1-1.5 2-3.5 2M6 9v1m4-1v1m4-1v1m4-1v1m-9 11v-6m5 6v-6m5-4v4c0 1-1 2-2 2s-2-1-2-2v-4m-5 0v4c0 1-1 2-2 2s-2-1-2-2v-4" />
+    {/* Wavy noodle lines */}
+    <path d="M4 8c1-2 3-2 4 0s1 4 0 6-3 2-4 0-1-4 0-6z" />
+    <path d="M8 8c1-2 3-2 4 0s1 4 0 6-3 2-4 0-1-4 0-6z" />
+    <path d="M12 8c1-2 3-2 4 0s1 4 0 6-3 2-4 0-1-4 0-6z" />
+    <path d="M16 8c1-2 3-2 4 0s1 4 0 6-3 2-4 0-1-4 0-6z" />
   </svg>
 );
 

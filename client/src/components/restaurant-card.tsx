@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'wouter';
 import { MapPin, ArrowRight } from 'lucide-react';
 import { StarRating } from '@/components/ui/star-rating';
-import { RatingBar } from '@/components/ui/rating-bar';
+import { ThemedRating } from '@/components/ui/themed-rating';
 import { formatPrice } from '@/lib/utils';
 import { CriteriaIds, type RestaurantWithRatings } from '@shared/schema';
 
@@ -49,21 +49,33 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
         </p>
         
         <div className="grid grid-cols-2 gap-2 mb-4">
-          <RatingBar 
+          <ThemedRating 
+            type="broth"
             label="Broth"
             value={criteriaRatings[CriteriaIds.BROTH] || 0}
+            readOnly={true}
+            size="sm"
           />
-          <RatingBar 
+          <ThemedRating 
+            type="meat"
             label="Meat"
             value={criteriaRatings[CriteriaIds.MEAT] || 0}
+            readOnly={true}
+            size="sm"
           />
-          <RatingBar 
+          <ThemedRating 
+            type="noodles"
             label="Noodles"
             value={criteriaRatings[CriteriaIds.NOODLES] || 0}
+            readOnly={true}
+            size="sm"
           />
-          <RatingBar 
+          <ThemedRating 
+            type="greens"
             label="Greens"
             value={criteriaRatings[CriteriaIds.GREENS] || 0}
+            readOnly={true}
+            size="sm"
           />
         </div>
         
