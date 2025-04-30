@@ -7,10 +7,22 @@ import {
   insertReviewSchema, 
   insertCriteriaRatingSchema
 } from "@shared/schema";
+import { setupAuth } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication
+  setupAuth(app);
+  
   // API prefix for all routes
   const API_PREFIX = "/api";
+  
+  // Middleware to ensure user is authenticated
+  const ensureAuthenticated = (req: Request, res: Response, next: Function) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ message: "You must be logged in to access this resource" });
+  };
   
   // Restaurants routes
   app.get(`${API_PREFIX}/restaurants`, async (_req, res) => {
@@ -209,56 +221,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting featured dishes:", error);
       res.status(500).json({ message: "Error fetching featured dishes" });
-    }
-  });
-  
-  // Users (simplified)
-  app.post(`${API_PREFIX}/users/register`, async (req, res) => {
-    try {
-      const { username, password } = req.body;
-      
-      if (!username || !password) {
-        return res.status(400).json({ message: "Username and password are required" });
-      }
-      
-      // Check if user already exists
-      const existingUser = await storage.getUserByUsername(username);
-      if (existingUser) {
-        return res.status(409).json({ message: "Username already exists" });
-      }
-      
-      // Create user (in a real app, we would hash the password)
-      const user = await storage.createUser({ username, password });
-      
-      // Return user without password
-      const { password: _, ...userWithoutPassword } = user;
-      res.status(201).json(userWithoutPassword);
-    } catch (error) {
-      console.error("Error registering user:", error);
-      res.status(500).json({ message: "Error registering user" });
-    }
-  });
-  
-  app.post(`${API_PREFIX}/users/login`, async (req, res) => {
-    try {
-      const { username, password } = req.body;
-      
-      if (!username || !password) {
-        return res.status(400).json({ message: "Username and password are required" });
-      }
-      
-      // Find user by username
-      const user = await storage.getUserByUsername(username);
-      if (!user || user.password !== password) { // In real app, compare hashed passwords
-        return res.status(401).json({ message: "Invalid username or password" });
-      }
-      
-      // Return user without password
-      const { password: _, ...userWithoutPassword } = user;
-      res.json(userWithoutPassword);
-    } catch (error) {
-      console.error("Error logging in:", error);
-      res.status(500).json({ message: "Error during login" });
     }
   });
 

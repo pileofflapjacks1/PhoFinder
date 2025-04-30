@@ -1,0 +1,55 @@
+import { pool } from "./db";
+
+async function runMigration() {
+  try {
+    console.log("Starting database migration...");
+    
+    // Start a transaction
+    await pool.query('BEGIN');
+    
+    // Check if email column exists in users table
+    const checkEmailColumn = await pool.query(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'users' AND column_name = 'email'
+    `);
+    
+    // Add email column if it doesn't exist
+    if (checkEmailColumn.rows.length === 0) {
+      console.log("Adding email column to users table...");
+      await pool.query(`
+        ALTER TABLE users 
+        ADD COLUMN email TEXT UNIQUE, 
+        ADD COLUMN name TEXT,
+        ADD COLUMN created_at TIMESTAMP DEFAULT NOW()
+      `);
+      
+      // Set default values for existing rows
+      await pool.query(`
+        UPDATE users 
+        SET email = CONCAT(username, '@example.com'),
+            created_at = NOW()
+      `);
+      
+      // Make email column NOT NULL
+      await pool.query(`
+        ALTER TABLE users 
+        ALTER COLUMN email SET NOT NULL
+      `);
+    } else {
+      console.log("Email column already exists, skipping migration.");
+    }
+    
+    // Commit the transaction
+    await pool.query('COMMIT');
+    console.log("Database migration completed successfully.");
+    
+  } catch (error) {
+    // Rollback in case of error
+    await pool.query('ROLLBACK');
+    console.error("Migration error:", error);
+    throw error;
+  }
+}
+
+export default runMigration;
