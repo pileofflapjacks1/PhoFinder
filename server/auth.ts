@@ -52,32 +52,31 @@ export function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Configure Passport local strategy
+  // Configure Passport local strategy to use email instead of username
   passport.use(
-    new LocalStrategy(async (username, password, done) => {
-      try {
-        // Check if username is actually an email
-        let user;
-        if (username.includes('@')) {
-          user = await storage.getUserByEmail(username);
-        } else {
-          user = await storage.getUserByUsername(username);
+    new LocalStrategy(
+      { 
+        usernameField: 'email' // Use email field for authentication
+      }, 
+      async (email, password, done) => {
+        try {
+          const user = await storage.getUserByEmail(email);
+          
+          if (!user) {
+            return done(null, false, { message: "Invalid email or password" });
+          }
+          
+          const isValidPassword = await comparePasswords(password, user.password);
+          if (!isValidPassword) {
+            return done(null, false, { message: "Invalid email or password" });
+          }
+          
+          return done(null, user);
+        } catch (error) {
+          return done(error);
         }
-        
-        if (!user) {
-          return done(null, false, { message: "Invalid username or password" });
-        }
-        
-        const isValidPassword = await comparePasswords(password, user.password);
-        if (!isValidPassword) {
-          return done(null, false, { message: "Invalid username or password" });
-        }
-        
-        return done(null, user);
-      } catch (error) {
-        return done(error);
       }
-    }),
+    ),
   );
 
   // Configure how user object is stored in and retrieved from session
@@ -97,7 +96,7 @@ export function setupAuth(app: Express) {
   // Registration endpoint
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { username, email, password, name } = req.body;
+      const { username, email, password } = req.body;
       
       // Validate input
       if (!username || !email || !password) {
@@ -120,8 +119,7 @@ export function setupAuth(app: Express) {
       const user = await storage.createUser({
         username,
         email,
-        password: hashedPassword,
-        name: name || null
+        password: hashedPassword
       });
       
       // Sanitize user object before returning

@@ -14,7 +14,7 @@ import { NoodlePattern } from "@/assets/patterns";
 
 // Login form schema
 const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
+  email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
 });
 
@@ -23,7 +23,6 @@ const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
-  name: z.string().optional(),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -45,7 +44,7 @@ export default function AuthPage() {
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      username: "",
+      email: "",
       password: "",
     },
   });
@@ -57,7 +56,6 @@ export default function AuthPage() {
       username: "",
       email: "",
       password: "",
-      name: "",
     },
   });
   
@@ -98,12 +96,12 @@ export default function AuthPage() {
                         <CardContent className="space-y-4">
                           <FormField
                             control={loginForm.control}
-                            name="username"
+                            name="email"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Username</FormLabel>
+                                <FormLabel>Email</FormLabel>
                                 <FormControl>
-                                  <Input placeholder="Enter your username" {...field} />
+                                  <Input placeholder="example@email.com" {...field} />
                                 </FormControl>
                                 <FormMessage />
                               </FormItem>
@@ -184,19 +182,7 @@ export default function AuthPage() {
                               </FormItem>
                             )}
                           />
-                          <FormField
-                            control={registerForm.control}
-                            name="name"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Name (Optional)</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="Your display name" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+
                         </CardContent>
                         <CardFooter>
                           <Button 
