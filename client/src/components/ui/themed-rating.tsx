@@ -148,15 +148,15 @@ export function ThemedRating({
   const colorClass = React.useMemo(() => {
     switch (type) {
       case 'broth':
-        return 'text-amber-600'; 
+        return 'text-amber-600 dark:text-amber-500'; 
       case 'meat':
-        return 'text-red-600';
+        return 'text-red-600 dark:text-red-500';
       case 'noodles':
-        return 'text-yellow-600';
+        return 'text-yellow-600 dark:text-yellow-500';
       case 'greens':
-        return 'text-green-600';
+        return 'text-green-600 dark:text-green-500';
       case 'overall':
-        return 'text-primary';
+        return 'text-primary dark:text-primary-light';
     }
   }, [type]);
   
@@ -191,7 +191,7 @@ export function ThemedRating({
                 filled={displayValue >= ratingValue}
                 className={cn(
                   sizeClass,
-                  displayValue >= ratingValue ? colorClass : "text-gray-300"
+                  displayValue >= ratingValue ? colorClass : "text-gray-300 dark:text-gray-600"
                 )}
               />
             </div>

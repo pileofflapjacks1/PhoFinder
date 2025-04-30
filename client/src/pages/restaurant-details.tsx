@@ -138,7 +138,13 @@ export default function RestaurantDetails() {
               </div>
               <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2">{restaurant.name}</h1>
               <div className="flex items-center">
-                <StarRating rating={restaurant.averageRating} showCount={true} count={restaurant.reviewCount} className="text-white" />
+                <ThemedRating 
+                  type="overall"
+                  value={restaurant.averageRating} 
+                  readOnly={true}
+                  size="md"
+                />
+                <span className="ml-2 text-white">({restaurant.reviewCount} reviews)</span>
               </div>
             </div>
           </div>
@@ -280,25 +286,37 @@ export default function RestaurantDetails() {
                               </div>
                             </div>
                           </div>
-                          <StarRating rating={review.overallRating} size="lg" />
+                          <ThemedRating type="overall" value={review.overallRating} readOnly={true} size="md" />
                         </div>
                         
                         <div className="grid grid-cols-2 gap-x-4 gap-y-2 mb-4">
-                          <RatingBar 
+                          <ThemedRating 
+                            type="broth"
                             label="Broth" 
                             value={review.criteriaRatings[CriteriaIds.BROTH] || 0} 
+                            readOnly={true}
+                            size="sm"
                           />
-                          <RatingBar 
+                          <ThemedRating 
+                            type="meat"
                             label="Meat" 
                             value={review.criteriaRatings[CriteriaIds.MEAT] || 0} 
+                            readOnly={true}
+                            size="sm"
                           />
-                          <RatingBar 
+                          <ThemedRating 
+                            type="noodles"
                             label="Noodles" 
                             value={review.criteriaRatings[CriteriaIds.NOODLES] || 0} 
+                            readOnly={true}
+                            size="sm"
                           />
-                          <RatingBar 
+                          <ThemedRating 
+                            type="greens"
                             label="Greens" 
-                            value={review.criteriaRatings[CriteriaIds.GREENS] || 0} 
+                            value={review.criteriaRatings[CriteriaIds.GREENS] || 0}
+                            readOnly={true}
+                            size="sm" 
                           />
                         </div>
                         
