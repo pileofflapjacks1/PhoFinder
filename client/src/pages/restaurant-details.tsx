@@ -115,37 +115,35 @@ export default function RestaurantDetails() {
       </div>
       
       <div className="bg-white rounded-lg shadow-md overflow-hidden mb-8">
-        <div className="relative h-64 md:h-96 bg-cover bg-center" style={{ backgroundImage: `url(${restaurant.imageUrl})` }}>
-          <div className="absolute inset-0 bg-black bg-opacity-40 flex items-end">
-            <div className="p-6 text-white">
-              <div className="mb-2 flex flex-wrap gap-2">
-                {restaurant.tags && restaurant.tags.map((tag, index) => (
-                  <span 
-                    key={index} 
-                    className={`
-                      ${tag === 'Top Rated' ? 'bg-primary' : 
-                      tag === 'Best Broth' ? 'bg-accent' : 
-                      'bg-secondary'} 
-                      text-white px-3 py-1 rounded-full text-sm font-medium
-                    `}
-                  >
-                    {tag}
-                  </span>
-                ))}
-                <span className="bg-white text-neutral-dark px-3 py-1 rounded-full text-sm font-medium">
-                  {formatPrice(restaurant.priceLevel)}
+        <div className="bg-primary/5 p-6">
+          <div>
+            <div className="mb-2 flex flex-wrap gap-2">
+              {restaurant.tags && restaurant.tags.map((tag, index) => (
+                <span 
+                  key={index} 
+                  className={`
+                    ${tag === 'Top Rated' ? 'bg-primary' : 
+                    tag === 'Best Broth' ? 'bg-accent' : 
+                    'bg-secondary'} 
+                    text-white px-3 py-1 rounded-full text-sm font-medium
+                  `}
+                >
+                  {tag}
                 </span>
-              </div>
-              <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2">{restaurant.name}</h1>
-              <div className="flex items-center">
-                <ThemedRating 
-                  type="overall"
-                  value={restaurant.averageRating} 
-                  readOnly={true}
-                  size="md"
-                />
-                <span className="ml-2 text-white">({restaurant.reviewCount} reviews)</span>
-              </div>
+              ))}
+              <span className="bg-white text-neutral-dark px-3 py-1 rounded-full text-sm font-medium">
+                {formatPrice(restaurant.priceLevel)}
+              </span>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2">{restaurant.name}</h1>
+            <div className="flex items-center">
+              <ThemedRating 
+                type="overall"
+                value={restaurant.averageRating} 
+                readOnly={true}
+                size="md"
+              />
+              <span className="ml-2">({restaurant.reviewCount} reviews)</span>
             </div>
           </div>
         </div>
@@ -243,111 +241,81 @@ export default function RestaurantDetails() {
             </div>
           </div>
           
-          <Tabs defaultValue="reviews">
-            <TabsList className="mb-4">
-              <TabsTrigger value="reviews">
-                Reviews ({restaurant.reviewCount})
-              </TabsTrigger>
-              <TabsTrigger value="photos">
-                Photos
-              </TabsTrigger>
-            </TabsList>
+          <div className="mb-6">
+            <h2 className="text-2xl font-heading font-bold mb-4">Reviews ({restaurant.reviewCount})</h2>
+            <Button 
+              className="bg-primary hover:bg-primary-dark text-white mb-6"
+              onClick={() => window.location.href = `/restaurants/${restaurant.id}/review`}
+            >
+              <Star className="h-4 w-4 mr-2" /> Write a Review
+            </Button>
             
-            <TabsContent value="reviews">
-              <div className="mb-6">
-                <Button 
-                  className="bg-primary hover:bg-primary-dark text-white"
-                  onClick={() => window.location.href = `/restaurants/${restaurant.id}/review`}
-                >
-                  <Star className="h-4 w-4 mr-2" /> Write a Review
-                </Button>
+            {isLoadingReviews ? (
+              <p>Loading reviews...</p>
+            ) : !reviews || reviews.length === 0 ? (
+              <div className="bg-neutral-light p-6 rounded-lg text-center">
+                <p className="text-lg mb-2">No reviews yet!</p>
+                <p className="text-neutral-dark">Be the first to review this restaurant.</p>
               </div>
-              
-              {isLoadingReviews ? (
-                <p>Loading reviews...</p>
-              ) : !reviews || reviews.length === 0 ? (
-                <div className="bg-neutral-light p-6 rounded-lg text-center">
-                  <p className="text-lg mb-2">No reviews yet!</p>
-                  <p className="text-neutral-dark">Be the first to review this restaurant.</p>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {reviews.map((review: ReviewWithDetails) => (
-                    <Card key={review.id}>
-                      <CardContent className="pt-6">
-                        <div className="flex justify-between mb-4">
-                          <div className="flex items-center">
-                            <User className="h-8 w-8 text-neutral-dark bg-neutral-medium p-1 rounded-full mr-3" />
-                            <div>
-                              <h4 className="font-medium">{review.username}</h4>
-                              <div className="flex items-center text-sm text-neutral-dark">
-                                <Calendar className="h-3 w-3 mr-1" />
-                                {new Date(review.visitDate).toLocaleDateString()}
-                              </div>
+            ) : (
+              <div className="space-y-6">
+                {reviews.map((review: ReviewWithDetails) => (
+                  <Card key={review.id}>
+                    <CardContent className="pt-6">
+                      <div className="flex justify-between mb-4">
+                        <div className="flex items-center">
+                          <User className="h-8 w-8 text-neutral-dark bg-neutral-medium p-1 rounded-full mr-3" />
+                          <div>
+                            <h4 className="font-medium">{review.username}</h4>
+                            <div className="flex items-center text-sm text-neutral-dark">
+                              <Calendar className="h-3 w-3 mr-1" />
+                              {new Date(review.visitDate).toLocaleDateString()}
                             </div>
                           </div>
-                          <ThemedRating type="overall" value={review.overallRating} readOnly={true} size="md" />
                         </div>
-                        
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 mb-4">
-                          <ThemedRating 
-                            type="broth"
-                            label="Broth" 
-                            value={review.criteriaRatings[CriteriaIds.BROTH] || 0} 
-                            readOnly={true}
-                            size="sm"
-                          />
-                          <ThemedRating 
-                            type="meat"
-                            label="Meat" 
-                            value={review.criteriaRatings[CriteriaIds.MEAT] || 0} 
-                            readOnly={true}
-                            size="sm"
-                          />
-                          <ThemedRating 
-                            type="noodles"
-                            label="Noodles" 
-                            value={review.criteriaRatings[CriteriaIds.NOODLES] || 0} 
-                            readOnly={true}
-                            size="sm"
-                          />
-                          <ThemedRating 
-                            type="greens"
-                            label="Greens" 
-                            value={review.criteriaRatings[CriteriaIds.GREENS] || 0}
-                            readOnly={true}
-                            size="sm" 
-                          />
-                        </div>
-                        
-                        {review.comment && (
-                          <p className="text-neutral-dark">{review.comment}</p>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-            
-            <TabsContent value="photos">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                <div className="aspect-square rounded-lg overflow-hidden">
-                  <img 
-                    src={restaurant.imageUrl} 
-                    alt={restaurant.name} 
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                {/* This would normally be populated with more photos */}
-                <div className="aspect-square rounded-lg overflow-hidden bg-neutral-light flex items-center justify-center">
-                  <p className="text-neutral-dark text-center p-4">
-                    Help others by adding photos of your visit
-                  </p>
-                </div>
+                        <ThemedRating type="overall" value={review.overallRating} readOnly={true} size="md" />
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 mb-4">
+                        <ThemedRating 
+                          type="broth"
+                          label="Broth" 
+                          value={review.criteriaRatings[CriteriaIds.BROTH] || 0} 
+                          readOnly={true}
+                          size="sm"
+                        />
+                        <ThemedRating 
+                          type="meat"
+                          label="Meat" 
+                          value={review.criteriaRatings[CriteriaIds.MEAT] || 0} 
+                          readOnly={true}
+                          size="sm"
+                        />
+                        <ThemedRating 
+                          type="noodles"
+                          label="Noodles" 
+                          value={review.criteriaRatings[CriteriaIds.NOODLES] || 0} 
+                          readOnly={true}
+                          size="sm"
+                        />
+                        <ThemedRating 
+                          type="greens"
+                          label="Greens" 
+                          value={review.criteriaRatings[CriteriaIds.GREENS] || 0}
+                          readOnly={true}
+                          size="sm" 
+                        />
+                      </div>
+                      
+                      {review.comment && (
+                        <p className="text-neutral-dark">{review.comment}</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
-            </TabsContent>
-          </Tabs>
+            )}
+          </div>
         </div>
       </div>
       
