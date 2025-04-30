@@ -2,18 +2,31 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { IceCreamBowl, Search, Menu, X } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { IceCreamBowl, Search, Menu, X, User, LogOut } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function Header() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, logoutMutation } = useAuth();
   
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       setLocation(`/?q=${encodeURIComponent(searchQuery.trim())}`);
     }
+  };
+  
+  const handleLogout = () => {
+    logoutMutation.mutate();
   };
   
   const navigation = [
@@ -74,9 +87,48 @@ export default function Header() {
               {item.name}
             </Link>
           ))}
-          <Link href="/restaurants/1/review" className="bg-primary hover:bg-primary-dark text-white font-medium px-4 py-2 rounded-full transition-colors">
-            <span className="mr-1">+</span> Add Review
-          </Link>
+          
+          {user ? (
+            <>
+              <Link href="/restaurants/1/review" className="bg-primary hover:bg-primary-dark text-white font-medium px-4 py-2 rounded-full transition-colors">
+                <span className="mr-1">+</span> Add Review
+              </Link>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-primary/10 text-primary">
+                        {user.username.substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <div className="flex items-center justify-start gap-2 p-2">
+                    <div className="flex flex-col space-y-1 leading-none">
+                      <p className="font-medium">{user.username}</p>
+                      <p className="w-[200px] truncate text-sm text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                  <DropdownMenuItem
+                    className="cursor-pointer text-red-600 focus:text-red-600"
+                    onClick={handleLogout}
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <Link href="/auth" className="bg-primary hover:bg-primary-dark text-white font-medium px-4 py-2 rounded-full transition-colors">
+              <User className="h-4 w-4 mr-2 inline" />
+              Sign In
+            </Link>
+          )}
         </nav>
       </div>
     </header>
