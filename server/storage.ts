@@ -35,6 +35,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  isUserAdmin(userId: number): Promise<boolean>;
   
   // Restaurant methods
   getAllRestaurants(): Promise<Restaurant[]>;
@@ -95,6 +96,11 @@ export class DatabaseStorage implements IStorage {
       .values(insertUser)
       .returning();
     return user;
+  }
+  
+  async isUserAdmin(userId: number): Promise<boolean> {
+    const user = await this.getUser(userId);
+    return user?.isAdmin ?? false;
   }
   
   // Restaurant methods

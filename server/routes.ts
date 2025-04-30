@@ -24,6 +24,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.status(401).json({ message: "You must be logged in to access this resource" });
   };
   
+  // Middleware to ensure user is an admin
+  const ensureAdmin = async (req: Request, res: Response, next: Function) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "You must be logged in to access this resource" });
+    }
+    
+    const isAdmin = await storage.isUserAdmin(req.user.id);
+    if (!isAdmin) {
+      return res.status(403).json({ message: "You don't have permission to access this resource" });
+    }
+    
+    return next();
+  };
+  
   // Restaurants routes
   app.get(`${API_PREFIX}/restaurants`, async (_req, res) => {
     try {
@@ -88,7 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.post(`${API_PREFIX}/restaurants`, async (req, res) => {
+  app.post(`${API_PREFIX}/restaurants`, ensureAdmin, async (req, res) => {
     try {
       const validationResult = insertRestaurantSchema.safeParse(req.body);
       
@@ -104,7 +118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.put(`${API_PREFIX}/restaurants/:id`, async (req, res) => {
+  app.put(`${API_PREFIX}/restaurants/:id`, ensureAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -129,7 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.delete(`${API_PREFIX}/restaurants/:id`, async (req, res) => {
+  app.delete(`${API_PREFIX}/restaurants/:id`, ensureAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -221,6 +235,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting featured dishes:", error);
       res.status(500).json({ message: "Error fetching featured dishes" });
+    }
+  });
+  
+  // Admin routes
+  app.get(`${API_PREFIX}/admin/check`, ensureAuthenticated, async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const isAdmin = await storage.isUserAdmin(req.user.id);
+      res.json({ isAdmin });
+    } catch (error) {
+      console.error("Error checking admin status:", error);
+      res.status(500).json({ message: "Error checking admin status" });
     }
   });
 
