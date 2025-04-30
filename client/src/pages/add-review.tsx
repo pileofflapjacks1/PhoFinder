@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StarRating } from '@/components/ui/star-rating';
+import { ThemedRating } from '@/components/ui/themed-rating';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { queryClient } from '@/lib/queryClient';
@@ -188,10 +189,10 @@ export default function AddReview() {
                 <div className="mb-8">
                   <h3 className="text-lg font-medium mb-4 text-center">Overall Rating</h3>
                   <div className="flex justify-center">
-                    <StarRating 
-                      rating={overallRating} 
-                      size="lg" 
-                      interactive={true}
+                    <ThemedRating
+                      type="overall"
+                      value={overallRating}
+                      size="lg"
                       onChange={setOverallRating}
                     />
                   </div>
@@ -201,114 +202,38 @@ export default function AddReview() {
                 <div className="space-y-6 mb-8">
                   <h3 className="text-lg font-medium">Detailed Ratings</h3>
                   
-                  <div className="space-y-4">
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="font-medium">Broth Flavor & Quality</label>
-                        <StarRating 
-                          rating={brothRating} 
-                          size="sm" 
-                          showValue={false} 
-                          interactive={true}
-                          onChange={setBrothRating}
-                        />
-                      </div>
-                      <input 
-                        type="range" 
-                        min="1" 
-                        max="5" 
-                        step="0.5"
-                        value={brothRating} 
-                        className="rating-input w-full" 
-                        onChange={(e) => setBrothRating(parseFloat(e.target.value))}
-                      />
-                      <div className="flex justify-between text-xs text-neutral-dark">
-                        <span>Poor</span>
-                        <span>Average</span>
-                        <span>Excellent</span>
-                      </div>
-                    </div>
+                  <div className="space-y-6">
+                    <ThemedRating
+                      type="broth"
+                      label="Broth Flavor & Quality"
+                      value={brothRating}
+                      onChange={setBrothRating}
+                      size="md"
+                    />
                     
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="font-medium">Meat Quantity & Quality</label>
-                        <StarRating 
-                          rating={meatRating} 
-                          size="sm" 
-                          showValue={false} 
-                          interactive={true}
-                          onChange={setMeatRating}
-                        />
-                      </div>
-                      <input 
-                        type="range" 
-                        min="1" 
-                        max="5" 
-                        step="0.5"
-                        value={meatRating} 
-                        className="rating-input w-full" 
-                        onChange={(e) => setMeatRating(parseFloat(e.target.value))}
-                      />
-                      <div className="flex justify-between text-xs text-neutral-dark">
-                        <span>Poor</span>
-                        <span>Average</span>
-                        <span>Excellent</span>
-                      </div>
-                    </div>
+                    <ThemedRating
+                      type="meat"
+                      label="Meat Quantity & Quality"
+                      value={meatRating}
+                      onChange={setMeatRating}
+                      size="md"
+                    />
                     
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="font-medium">Noodle Quantity & Quality</label>
-                        <StarRating 
-                          rating={noodleRating} 
-                          size="sm" 
-                          showValue={false} 
-                          interactive={true}
-                          onChange={setNoodleRating}
-                        />
-                      </div>
-                      <input 
-                        type="range" 
-                        min="1" 
-                        max="5" 
-                        step="0.5"
-                        value={noodleRating} 
-                        className="rating-input w-full" 
-                        onChange={(e) => setNoodleRating(parseFloat(e.target.value))}
-                      />
-                      <div className="flex justify-between text-xs text-neutral-dark">
-                        <span>Poor</span>
-                        <span>Average</span>
-                        <span>Excellent</span>
-                      </div>
-                    </div>
+                    <ThemedRating
+                      type="noodles"
+                      label="Noodle Quantity & Quality"
+                      value={noodleRating}
+                      onChange={setNoodleRating}
+                      size="md"
+                    />
                     
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="font-medium">Herbs & Greens</label>
-                        <StarRating 
-                          rating={greensRating} 
-                          size="sm" 
-                          showValue={false} 
-                          interactive={true}
-                          onChange={setGreensRating}
-                        />
-                      </div>
-                      <input 
-                        type="range" 
-                        min="1" 
-                        max="5" 
-                        step="0.5"
-                        value={greensRating} 
-                        className="rating-input w-full" 
-                        onChange={(e) => setGreensRating(parseFloat(e.target.value))}
-                      />
-                      <div className="flex justify-between text-xs text-neutral-dark">
-                        <span>Poor</span>
-                        <span>Average</span>
-                        <span>Excellent</span>
-                      </div>
-                    </div>
+                    <ThemedRating
+                      type="greens"
+                      label="Herbs & Greens"
+                      value={greensRating}
+                      onChange={setGreensRating}
+                      size="md"
+                    />
                   </div>
                 </div>
                 

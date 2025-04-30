@@ -17,6 +17,7 @@ import { Separator } from '@/components/ui/separator';
 import { Card, CardContent } from '@/components/ui/card';
 import { StarRating } from '@/components/ui/star-rating';
 import { RatingBar } from '@/components/ui/rating-bar';
+import { ThemedRating } from '@/components/ui/themed-rating';
 import MapView from '@/components/map-view';
 import { formatPrice, getCurrentLocation } from '@/lib/utils';
 import { CriteriaIds, type RestaurantWithRatings, type ReviewWithDetails } from '@shared/schema';
@@ -194,21 +195,29 @@ export default function RestaurantDetails() {
             <div>
               <h3 className="text-lg font-heading font-medium mb-4">Pho Quality Ratings</h3>
               <div className="space-y-4">
-                <RatingBar 
+                <ThemedRating 
+                  type="broth"
                   label="Broth Flavor" 
                   value={restaurant.criteriaRatings[CriteriaIds.BROTH] || 0} 
+                  readOnly={true}
                 />
-                <RatingBar 
+                <ThemedRating 
+                  type="meat"
                   label="Meat Quality/Quantity" 
                   value={restaurant.criteriaRatings[CriteriaIds.MEAT] || 0} 
+                  readOnly={true}
                 />
-                <RatingBar 
+                <ThemedRating 
+                  type="noodles"
                   label="Noodle Quality/Quantity" 
                   value={restaurant.criteriaRatings[CriteriaIds.NOODLES] || 0} 
+                  readOnly={true}
                 />
-                <RatingBar 
+                <ThemedRating 
+                  type="greens"
                   label="Herbs & Greens" 
                   value={restaurant.criteriaRatings[CriteriaIds.GREENS] || 0} 
+                  readOnly={true}
                 />
               </div>
             </div>
