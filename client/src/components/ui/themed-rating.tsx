@@ -15,7 +15,10 @@ const BowlIcon: React.FC<{ filled?: boolean; className?: string }> = ({ filled =
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M3 10h18M3 14h18M5 18l1-4M10 18l.5-4M14 18l-.5-4M19 18l-1-4M5 10v4M19 10v4M21 10c0-4.418-4.03-8-9-8s-9 3.582-9 8"/>
+    <path d="M19.25 10H4.75C3.233 10 2 11.233 2 12.75v.5a6.75 6.75 0 0 0 6.75 6.75h6.5A6.75 6.75 0 0 0 22 13.25v-.5C22 11.233 20.767 10 19.25 10Z" />
+    <path d="M12 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill={filled ? "currentColor" : "none"} />
+    <path d="M6 10V7a6 6 0 0 1 12 0v3" />
+    <path d="M15 19a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2" />
   </svg>
 );
 
@@ -32,8 +35,8 @@ const MeatIcon: React.FC<{ filled?: boolean; className?: string }> = ({ filled =
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M15 11h.01M11 15h.01M16 16h.01M10 10h.01M13 13h.01M20 4a2 2 0 0 1 2 2c0 2.5-2.5 5-5 5c-3.3 0-5-1.7-5-5c0-1.3.5-3 2-4c1.5-1 3-.5 4.4.5c1 .7 1.6 1.5 1.6 1.5z"/>
-    <path d="M12 15c-3.3 0-5-1.7-5-5c0-1.3.5-3 2-4c1.5-1 3-.5 4.4.5M4 20l3.5-3.5M19 14l-3 3.5M15 19l-1 1"/>
+    <path d="M14.5 4.5a3.5 3.5 0 0 0-5 0m0 0a3.5 3.5 0 0 0 0 5H12m-2.5-5a3.5 3.5 0 0 1 0 5H12m0 0h5.5m-5.5 0L5.5 19.5m0 0a2 2 0 0 0 2 2m-2-2a2 2 0 0 1-2-2v-1.5m4 5.5a2 2 0 0 1-2-2m2 2h5m-5 0a2 2 0 0 0 2 2h1m10-5.5-6.5-6.5m0 0H12" />
+    <path d="M17.5 12.5a1 1 0 0 0 1 1m-1-1a1 1 0 0 1 1-1m-1 1h-1m2 0h1m-2-2a1 1 0 0 0 1-1m-1 1a1 1 0 0 1 1 1m-1-1v-1m0 2v1m2-2a1 1 0 0 0-1-1m1 1a1 1 0 0 1-1 1m1-1h1m-2 0h-1" />
   </svg>
 );
 
@@ -50,9 +53,7 @@ const NoodleIcon: React.FC<{ filled?: boolean; className?: string }> = ({ filled
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M12 6c0-2.76 2.24-5 5-5s5 2.24 5 5-2.24 5-5 5c-1.88 0-3.5-1.05-4.35-2.59"></path>
-    <path d="M12 6c0-2.76-2.24-5-5-5S2 3.24 2 6s2.24 5 5 5c1.88 0 3.5-1.05 4.35-2.59"></path>
-    <path d="M22 17c0 3-8 4.99-10 5.01-2 0-10-2-10-5.01M4.24 12.5l3.52 5.5M19.24 12.5l-3.52 5.5M14.24 12.5v5.5M9.76 12.5v5.5"></path>
+    <path d="M10 6V2m4 4V2M3 12h18m-3 4c-.5-1-1.5-2-3.5-2s-3 1-3.5 2m7 0c.5 1 1.5 2 3.5 2m-10.5-2c-.5 1-1.5 2-3.5 2M6 9v1m4-1v1m4-1v1m4-1v1m-9 11v-6m5 6v-6m5-4v4c0 1-1 2-2 2s-2-1-2-2v-4m-5 0v4c0 1-1 2-2 2s-2-1-2-2v-4" />
   </svg>
 );
 
