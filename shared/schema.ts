@@ -2,13 +2,14 @@ import { pgTable, text, serial, integer, boolean, doublePrecision, timestamp } f
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// User table with email field
+// User table with email field and admin role
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
   name: text("name"),
+  isAdmin: boolean("is_admin").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
