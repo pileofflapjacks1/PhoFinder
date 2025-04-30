@@ -80,10 +80,8 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
             <span className="text-neutral-dark font-medium">
               {formatPrice(priceLevel)}
             </span>
-            <Link href={`/restaurants/${id}`}>
-              <a className="text-primary hover:text-primary-dark font-medium flex items-center">
-                View Details <ArrowRight className="h-4 w-4 ml-1" />
-              </a>
+            <Link href={`/restaurants/${id}`} className="text-primary hover:text-primary-dark font-medium flex items-center">
+              View Details <ArrowRight className="h-4 w-4 ml-1" />
             </Link>
           </div>
         </div>

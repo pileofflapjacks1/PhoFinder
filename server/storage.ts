@@ -102,56 +102,101 @@ export class MemStorage implements IStorage {
       this.criteriaCurrentId = Math.max(this.criteriaCurrentId, criteria.id + 1);
     }
     
-    // Add sample restaurants
-    const sampleRestaurants: InsertRestaurant[] = [
+    // Add Seattle area pho restaurants
+    const seattleRestaurants: InsertRestaurant[] = [
       {
-        name: "Saigon Bistro",
-        address: "123 Main St",
-        city: "San Francisco",
-        state: "CA",
-        zipCode: "94105",
-        latitude: 37.7749,
-        longitude: -122.4194,
-        description: "Authentic Vietnamese cuisine with traditional family recipes.",
+        name: "Pho Bac Súp Shop",
+        address: "1240 S Jackson St",
+        city: "Seattle",
+        state: "WA",
+        zipCode: "98144",
+        latitude: 47.5995,
+        longitude: -122.3157,
+        description: "Modern pho restaurant with a hip vibe, serving authentic Vietnamese beef bone broth made from family recipes.",
         priceLevel: 2,
         imageUrl: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43",
-        phoneNumber: "(415) 555-1234",
-        website: "https://example.com/saigonbistro",
+        phoneNumber: "(206) 568-0882",
+        website: "https://www.thephobac.com",
         tags: ["Top Rated"]
       },
       {
-        name: "Hanoi House",
-        address: "456 Oak St",
-        city: "San Francisco",
-        state: "CA",
-        zipCode: "94107",
-        latitude: 37.7833,
-        longitude: -122.4167,
-        description: "Northern Vietnamese specialties with a focus on traditional pho.",
+        name: "Phở Hồng",
+        address: "4501 University Way NE",
+        city: "Seattle",
+        state: "WA",
+        zipCode: "98105",
+        latitude: 47.6623,
+        longitude: -122.3132,
+        description: "University District favorite serving traditional Vietnamese dishes with an emphasis on delicious pho.",
+        priceLevel: 1,
+        imageUrl: "https://images.unsplash.com/photo-1583032015879-e5022cb87c3b",
+        phoneNumber: "(206) 547-2648",
+        website: "https://phohongseattle.com",
+        tags: ["Best Value"]
+      },
+      {
+        name: "Pho Than Brothers",
+        address: "4207 University Way NE",
+        city: "Seattle",
+        state: "WA",
+        zipCode: "98105",
+        latitude: 47.6585,
+        longitude: -122.3142,
+        description: "A Seattle institution known for their delicious pho and complimentary cream puffs.",
+        priceLevel: 1,
+        imageUrl: "https://images.unsplash.com/photo-1555126634-323283e090fa",
+        phoneNumber: "(206) 632-8989",
+        website: "https://thanbrothers.com",
+        tags: ["Local Favorite"]
+      },
+      {
+        name: "Ba Bar",
+        address: "550 12th Ave",
+        city: "Seattle",
+        state: "WA",
+        zipCode: "98122",
+        latitude: 47.6069,
+        longitude: -122.3165,
+        description: "Upscale Vietnamese street food and craft cocktails with an excellent pho broth made in-house daily.",
         priceLevel: 3,
         imageUrl: "https://images.unsplash.com/photo-1576577445504-6af96477db52",
-        phoneNumber: "(415) 555-5678",
-        website: "https://example.com/hanoihouse",
+        phoneNumber: "(206) 328-2030",
+        website: "https://babarseattle.com",
         tags: ["Best Broth"]
       },
       {
-        name: "Pho Express",
-        address: "789 Pine St",
-        city: "San Francisco",
-        state: "CA",
-        zipCode: "94108",
-        latitude: 37.7915,
-        longitude: -122.4089,
-        description: "Quick and delicious pho in a casual setting.",
-        priceLevel: 1,
-        imageUrl: "https://images.unsplash.com/photo-1555126634-323283e090fa",
-        phoneNumber: "(415) 555-9012",
-        website: "https://example.com/phoexpress",
-        tags: ["Best Value"]
+        name: "Phở Viet Anh",
+        address: "372 Roy St",
+        city: "Seattle",
+        state: "WA",
+        zipCode: "98109",
+        latitude: 47.6254,
+        longitude: -122.3491,
+        description: "Family-owned restaurant serving authentic Northern Vietnamese cuisine with fresh ingredients.",
+        priceLevel: 2,
+        imageUrl: "https://images.unsplash.com/photo-1569336415962-a4bd9f69c871",
+        phoneNumber: "(206) 352-2632",
+        website: "https://phovietanh.com",
+        tags: ["Authentic"]
+      },
+      {
+        name: "Phở Cyclo",
+        address: "900 S Jackson St",
+        city: "Seattle",
+        state: "WA",
+        zipCode: "98104",
+        latitude: 47.5991,
+        longitude: -122.3211,
+        description: "Traditional pho with rich broth and generous portions in the heart of the International District.",
+        priceLevel: 2,
+        imageUrl: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841",
+        phoneNumber: "(206) 623-9949",
+        website: "https://phocyclo.com",
+        tags: ["Generous Portions"]
       }
     ];
     
-    for (const restaurant of sampleRestaurants) {
+    for (const restaurant of seattleRestaurants) {
       this.createRestaurant(restaurant);
     }
     
@@ -190,6 +235,94 @@ export class MemStorage implements IStorage {
     for (const dish of sampleDishes) {
       this.createFeaturedDish(dish);
     }
+    
+    // Add some sample reviews for Seattle restaurants
+    const sampleReviews = [
+      // Reviews for Pho Bac Súp Shop (ID 1)
+      {
+        restaurantId: 1,
+        userId: 1,
+        overallRating: 4.8,
+        visitDate: new Date('2024-04-01'),
+        comment: "Incredible broth - I could taste the hours of simmering. The meat was tender and the herbs were fresh and abundant. Definitely the best pho I've had in Seattle!",
+        criteriaRatings: [
+          { criteriaId: CriteriaIds.BROTH, rating: 5 },
+          { criteriaId: CriteriaIds.MEAT, rating: 4.5 },
+          { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+          { criteriaId: CriteriaIds.GREENS, rating: 5 }
+        ]
+      },
+      {
+        restaurantId: 1,
+        userId: 1,
+        overallRating: 4.5,
+        visitDate: new Date('2024-03-15'),
+        comment: "The broth here is on another level - deep, rich, and complex. The modern atmosphere is a bonus. A bit pricey but worth it.",
+        criteriaRatings: [
+          { criteriaId: CriteriaIds.BROTH, rating: 5 },
+          { criteriaId: CriteriaIds.MEAT, rating: 4 },
+          { criteriaId: CriteriaIds.NOODLES, rating: 4 },
+          { criteriaId: CriteriaIds.GREENS, rating: 4.5 }
+        ]
+      },
+      
+      // Reviews for Phở Hồng (ID 2)
+      {
+        restaurantId: 2,
+        userId: 1,
+        overallRating: 4.2,
+        visitDate: new Date('2024-03-20'),
+        comment: "Great value for money. The broth was flavorful, though not quite as rich as some other places. Generous portion size and friendly service.",
+        criteriaRatings: [
+          { criteriaId: CriteriaIds.BROTH, rating: 4 },
+          { criteriaId: CriteriaIds.MEAT, rating: 4 },
+          { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+          { criteriaId: CriteriaIds.GREENS, rating: 4 }
+        ]
+      },
+      
+      // Reviews for Pho Than Brothers (ID 3)
+      {
+        restaurantId: 3,
+        userId: 1,
+        overallRating: 4.0,
+        visitDate: new Date('2024-02-28'),
+        comment: "A solid choice for pho in the University District. Fast service and the cream puff dessert is a nice touch. Broth is good but could use a bit more depth.",
+        criteriaRatings: [
+          { criteriaId: CriteriaIds.BROTH, rating: 3.5 },
+          { criteriaId: CriteriaIds.MEAT, rating: 4 },
+          { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+          { criteriaId: CriteriaIds.GREENS, rating: 4 }
+        ]
+      },
+      
+      // Reviews for Ba Bar (ID 4)
+      {
+        restaurantId: 4,
+        userId: 1,
+        overallRating: 4.7,
+        visitDate: new Date('2024-04-10'),
+        comment: "Worth every penny for the quality. The broth is exceptional - complex and aromatic. The meat quality is top-notch and the atmosphere is great for dates or special occasions.",
+        criteriaRatings: [
+          { criteriaId: CriteriaIds.BROTH, rating: 5 },
+          { criteriaId: CriteriaIds.MEAT, rating: 5 },
+          { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+          { criteriaId: CriteriaIds.GREENS, rating: 4.5 }
+        ]
+      }
+    ];
+    
+    // Add each review
+    for (const reviewData of sampleReviews) {
+      const { restaurantId, userId, overallRating, visitDate, comment, criteriaRatings } = reviewData;
+      this.createReview({ 
+        restaurantId, 
+        userId, 
+        overallRating, 
+        visitDate, 
+        comment 
+      }, criteriaRatings);
+    }
   }
 
   // User methods
@@ -221,7 +354,13 @@ export class MemStorage implements IStorage {
   
   async createRestaurant(insertRestaurant: InsertRestaurant): Promise<Restaurant> {
     const id = this.restaurantCurrentId++;
-    const restaurant: Restaurant = { ...insertRestaurant, id };
+    const restaurant: Restaurant = { 
+      ...insertRestaurant, 
+      id,
+      phoneNumber: insertRestaurant.phoneNumber || null,
+      website: insertRestaurant.website || null,
+      tags: insertRestaurant.tags || null
+    };
     this.restaurants.set(id, restaurant);
     return restaurant;
   }
@@ -388,7 +527,11 @@ export class MemStorage implements IStorage {
   ): Promise<Review> {
     // Create the review
     const id = this.reviewCurrentId++;
-    const review: Review = { ...insertReview, id };
+    const review: Review = { 
+      ...insertReview, 
+      id,
+      comment: insertReview.comment || null
+    };
     this.reviews.set(id, review);
     
     // Create criteria ratings
@@ -418,7 +561,11 @@ export class MemStorage implements IStorage {
   
   async createFeaturedDish(insertDish: InsertFeaturedDish): Promise<FeaturedDish> {
     const id = this.featuredDishCurrentId++;
-    const dish: FeaturedDish = { ...insertDish, id };
+    const dish: FeaturedDish = { 
+      ...insertDish, 
+      id,
+      tag: insertDish.tag || null 
+    };
     this.featuredDishes.set(id, dish);
     return dish;
   }
