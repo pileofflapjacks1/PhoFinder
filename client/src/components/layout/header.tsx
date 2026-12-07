@@ -69,7 +69,7 @@ export default function Header() {
               <IceCreamBowl className="h-8 w-8" />
             </div>
             <h1 className="font-heading font-bold text-2xl tracking-tight">
-              Phở<span className="text-secondary">Nomenon</span>
+              Pho<span className="text-secondary">Finder</span>
             </h1>
           </Link>
         </div>

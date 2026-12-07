@@ -12,7 +12,7 @@ export default function Footer() {
           <div>
             <h3 className="font-heading font-bold text-lg mb-4 flex items-center">
               <IceCreamBowl className="h-5 w-5 mr-2" />
-              PhởNomenon
+              PhoFinder
             </h3>
             <p className="text-neutral-medium mb-4">
               Finding and rating authentic Vietnamese pho across the city.
@@ -43,7 +43,7 @@ export default function Footer() {
         </div>
         
         <div className="border-t border-neutral-medium mt-8 pt-8 text-center text-neutral-medium">
-          <p>&copy; {new Date().getFullYear()} PhởNomenon. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} PhoFinder. All rights reserved.</p>
         </div>
       </div>
     </footer>
