@@ -16,17 +16,21 @@ declare global {
 const scryptAsync = promisify(scrypt);
 
 // Hash password using scrypt with salt (more secure than bcrypt)
-async function hashPassword(password: string) {
+export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const buf = (await scryptAsync(password, salt, 64)) as Buffer;
   return `${buf.toString("hex")}.${salt}`;
 }
 
 // Verify password using timing-safe comparison to prevent timing attacks
-async function comparePasswords(supplied: string, stored: string) {
+export async function comparePasswords(supplied: string, stored: string) {
   const [hashed, salt] = stored.split(".");
+  // Anything not in "<hash>.<salt>" form (e.g. a legacy plain-text password)
+  // can never match, rather than crashing scrypt.
+  if (!hashed || !salt) return false;
   const hashedBuf = Buffer.from(hashed, "hex");
   const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
+  if (hashedBuf.length !== suppliedBuf.length) return false;
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 

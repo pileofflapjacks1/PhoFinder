@@ -30,8 +30,20 @@ export default function MapView({
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
   
   // Load nearby restaurants when user location is available
-  const { data: nearbyRestaurants } = useQuery({
+  const { data: nearbyRestaurants } = useQuery<RestaurantWithRatings[]>({
     queryKey: ['/api/restaurants/nearby', userLocation?.lat, userLocation?.lng],
+    // The default query function only fetches queryKey[0], which would drop
+    // the coordinates, so build the URL here.
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        lat: String(userLocation!.lat),
+        lng: String(userLocation!.lng),
+        limit: '3',
+      });
+      const res = await fetch(`/api/restaurants/nearby?${params}`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return res.json();
+    },
     enabled: !!userLocation?.lat && !!userLocation?.lng,
   });
   

@@ -1,25 +1,52 @@
 import { storage } from './storage';
 import { CriteriaIds } from '@shared/schema';
+import { randomBytes } from 'crypto';
+import { hashPassword, comparePasswords } from './auth';
+
+// Creates (or repairs) the admin account. Its password comes from the
+// ADMIN_PASSWORD environment variable; without it the account gets a random
+// password nobody knows, so admin login stays disabled until it is set.
+async function ensureAdminUser() {
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  let user = await storage.getUserByUsername("admin");
+
+  if (!user) {
+    user = await storage.createUser({
+      username: "admin",
+      email: process.env.ADMIN_EMAIL || "admin@example.com",
+      password: await hashPassword(adminPassword || randomBytes(32).toString("hex")),
+    });
+    console.log("Created admin user");
+  } else {
+    const isHashed = user.password.includes(".");
+    if (adminPassword && !(await comparePasswords(adminPassword, user.password))) {
+      user = (await storage.updateUser(user.id, { password: await hashPassword(adminPassword) }))!;
+      console.log("Updated admin password from ADMIN_PASSWORD");
+    } else if (!isHashed) {
+      // Older versions stored the seed password in plain text.
+      user = (await storage.updateUser(user.id, { password: await hashPassword(randomBytes(32).toString("hex")) }))!;
+      console.log("Replaced plain-text admin password");
+    }
+  }
+
+  if (!user.isAdmin) {
+    user = (await storage.updateUser(user.id, { isAdmin: true }))!;
+  }
+
+  if (!adminPassword) {
+    console.warn("ADMIN_PASSWORD is not set: admin login is disabled until you set it and restart.");
+  }
+
+  return user;
+}
 
 export async function seedDatabase() {
   try {
     console.log("Initializing database with seed data...");
     
-    // Check if default user exists
-    let defaultUser = await storage.getUserByUsername("admin");
-    
-    if (!defaultUser) {
-      // Create default user if it doesn't exist
-      defaultUser = await storage.createUser({
-        username: "admin",
-        email: "admin@example.com",
-        password: "admin"
-      });
-      console.log("Created default user:", defaultUser.id);
-    } else {
-      console.log("Default user already exists, skipping creation");
-    }
-    
+    const defaultUser = await ensureAdminUser();
+    console.log("Admin user id:", defaultUser.id);
+
     // Add review criteria
     const criteriaBroth = await storage.getAllCriteria();
     if (criteriaBroth.length === 0) {

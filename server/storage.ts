@@ -36,6 +36,7 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   isUserAdmin(userId: number): Promise<boolean>;
+  updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin">>): Promise<User | undefined>;
   
   // Restaurant methods
   getAllRestaurants(): Promise<Restaurant[]>;
@@ -98,6 +99,11 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
   
+  async updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin">>): Promise<User | undefined> {
+    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    return user || undefined;
+  }
+
   async isUserAdmin(userId: number): Promise<boolean> {
     const user = await this.getUser(userId);
     return user?.isAdmin ?? false;
