@@ -9,10 +9,11 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
-import { IceCreamBowl, Search, Menu, X, User, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
+import { IceCreamBowl, Search, Menu, X, User, LogOut, ShieldCheck, Trash2, Ban } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { apiRequest } from '@/lib/queryClient';
 import DeleteAccountDialog from '@/components/delete-account-dialog';
+import BlockedUsersDialog from '@/components/blocked-users-dialog';
 
 export default function Header() {
   const [location, setLocation] = useLocation();
@@ -20,6 +21,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [blockedDialogOpen, setBlockedDialogOpen] = useState(false);
   const { user, logoutMutation } = useAuth();
   
   // Check if user is admin
@@ -146,6 +148,11 @@ export default function Header() {
                     </Link>
                   )}
                   
+                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setBlockedDialogOpen(true)}>
+                    <Ban className="mr-2 h-4 w-4" />
+                    <span>Blocked users</span>
+                  </DropdownMenuItem>
+
                   <DropdownMenuItem
                     className="cursor-pointer text-red-600 focus:text-red-600"
                     onClick={handleLogout}
@@ -166,6 +173,7 @@ export default function Header() {
                 </DropdownMenuContent>
               </DropdownMenu>
               <DeleteAccountDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} />
+              <BlockedUsersDialog open={blockedDialogOpen} onOpenChange={setBlockedDialogOpen} />
             </>
           ) : (
             <Link href="/auth" className="bg-primary hover:bg-primary-dark text-white font-medium px-4 py-2 rounded-full transition-colors">

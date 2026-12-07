@@ -69,3 +69,11 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Review lists depend on who is looking (blocked users and reported reviews
+// are hidden), so refresh them after login, logout, blocking or reporting.
+export function invalidateReviewLists() {
+  return queryClient.invalidateQueries({
+    predicate: (query) => String(query.queryKey[0]).endsWith("/reviews"),
+  });
+}

@@ -19,6 +19,7 @@ import { StarRating } from '@/components/ui/star-rating';
 import { RatingBar } from '@/components/ui/rating-bar';
 import { ThemedRating } from '@/components/ui/themed-rating';
 import MapView from '@/components/map-view';
+import ReviewActions from '@/components/review-actions';
 import { formatPrice, getCurrentLocation } from '@/lib/utils';
 import { CriteriaIds, type RestaurantWithRatings, type ReviewWithDetails } from '@shared/schema';
 
@@ -273,7 +274,10 @@ export default function RestaurantDetails() {
                             </div>
                           </div>
                         </div>
-                        <ThemedRating type="overall" value={review.overallRating} readOnly={true} size="md" />
+                        <div className="flex items-center gap-1">
+                          <ThemedRating type="overall" value={review.overallRating} readOnly={true} size="md" />
+                          <ReviewActions review={review} />
+                        </div>
                       </div>
                       
                       <div className="grid grid-cols-2 gap-x-4 gap-y-2 mb-4">

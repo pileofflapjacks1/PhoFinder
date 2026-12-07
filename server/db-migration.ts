@@ -50,6 +50,29 @@ async function runMigration() {
       )
     `);
 
+    // Reporting and blocking (see reviewReports and userBlocks in shared/schema.ts)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS review_reports (
+        id SERIAL PRIMARY KEY,
+        review_id INTEGER NOT NULL,
+        reporter_id INTEGER NOT NULL,
+        reason TEXT NOT NULL,
+        details TEXT,
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        CONSTRAINT review_reports_review_reporter UNIQUE (review_id, reporter_id)
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_blocks (
+        id SERIAL PRIMARY KEY,
+        blocker_id INTEGER NOT NULL,
+        blocked_id INTEGER NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        CONSTRAINT user_blocks_blocker_blocked UNIQUE (blocker_id, blocked_id)
+      )
+    `);
+
     // Commit the transaction
     await pool.query('COMMIT');
     console.log("Database migration completed successfully.");

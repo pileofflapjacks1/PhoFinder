@@ -5,7 +5,8 @@ import { z } from "zod";
 import { 
   insertRestaurantSchema, 
   insertReviewSchema, 
-  insertCriteriaRatingSchema
+  insertCriteriaRatingSchema,
+  REPORT_REASONS
 } from "@shared/schema";
 import { setupAuth } from "./auth";
 
@@ -170,7 +171,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid restaurant ID" });
       }
       
-      const reviews = await storage.getReviewsForRestaurant(id);
+      let reviews = await storage.getReviewsForRestaurant(id);
+
+      // Hide reviews by users the viewer blocked, and reviews they reported.
+      if (req.user) {
+        const { blockedUserIds, reportedReviewIds } = await storage.getHiddenReviewFilter(req.user.id);
+        reviews = reviews.filter(
+          (review) => !blockedUserIds.has(review.userId) && !reportedReviewIds.has(review.id),
+        );
+      }
+
       res.json(reviews);
     } catch (error) {
       console.error("Error getting reviews:", error);
@@ -226,6 +236,128 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Reporting and blocking. Apple requires both in apps with user-posted content.
+  const reportSchema = z.object({
+    reason: z.enum(REPORT_REASONS),
+    details: z.string().trim().max(500).optional(),
+  });
+
+  app.post(`${API_PREFIX}/reviews/:id/report`, ensureAuthenticated, async (req, res) => {
+    try {
+      const reviewId = parseInt(req.params.id);
+      if (isNaN(reviewId)) {
+        return res.status(400).json({ message: "Invalid review ID" });
+      }
+
+      const parsed = reportSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid report", errors: parsed.error });
+      }
+
+      const review = await storage.getReview(reviewId);
+      if (!review) {
+        return res.status(404).json({ message: "Review not found" });
+      }
+      if (review.userId === req.user!.id) {
+        return res.status(400).json({ message: "You can't report your own review" });
+      }
+
+      await storage.reportReview(reviewId, req.user!.id, parsed.data.reason, parsed.data.details || null);
+      res.status(201).json({ message: "Report received" });
+    } catch (error) {
+      console.error("Error reporting review:", error);
+      res.status(500).json({ message: "Error reporting review" });
+    }
+  });
+
+  app.get(`${API_PREFIX}/user/blocks`, ensureAuthenticated, async (req, res) => {
+    try {
+      res.json(await storage.getBlockedUsers(req.user!.id));
+    } catch (error) {
+      console.error("Error getting blocked users:", error);
+      res.status(500).json({ message: "Error fetching blocked users" });
+    }
+  });
+
+  app.post(`${API_PREFIX}/users/:id/block`, ensureAuthenticated, async (req, res) => {
+    try {
+      const blockedId = parseInt(req.params.id);
+      if (isNaN(blockedId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+      if (blockedId === req.user!.id) {
+        return res.status(400).json({ message: "You can't block yourself" });
+      }
+      if (!(await storage.getUser(blockedId))) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await storage.blockUser(req.user!.id, blockedId);
+      res.status(201).json({ message: "User blocked" });
+    } catch (error) {
+      console.error("Error blocking user:", error);
+      res.status(500).json({ message: "Error blocking user" });
+    }
+  });
+
+  app.delete(`${API_PREFIX}/users/:id/block`, ensureAuthenticated, async (req, res) => {
+    try {
+      const blockedId = parseInt(req.params.id);
+      if (isNaN(blockedId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+
+      await storage.unblockUser(req.user!.id, blockedId);
+      res.json({ message: "User unblocked" });
+    } catch (error) {
+      console.error("Error unblocking user:", error);
+      res.status(500).json({ message: "Error unblocking user" });
+    }
+  });
+
+  // Moderation queue for admins
+  app.get(`${API_PREFIX}/admin/reports`, ensureAdmin, async (_req, res) => {
+    try {
+      res.json(await storage.getOpenReports());
+    } catch (error) {
+      console.error("Error getting reports:", error);
+      res.status(500).json({ message: "Error fetching reports" });
+    }
+  });
+
+  app.post(`${API_PREFIX}/admin/reviews/:id/dismiss-reports`, ensureAdmin, async (req, res) => {
+    try {
+      const reviewId = parseInt(req.params.id);
+      if (isNaN(reviewId)) {
+        return res.status(400).json({ message: "Invalid review ID" });
+      }
+
+      await storage.dismissReports(reviewId);
+      res.json({ message: "Reports dismissed" });
+    } catch (error) {
+      console.error("Error dismissing reports:", error);
+      res.status(500).json({ message: "Error dismissing reports" });
+    }
+  });
+
+  app.delete(`${API_PREFIX}/admin/reviews/:id`, ensureAdmin, async (req, res) => {
+    try {
+      const reviewId = parseInt(req.params.id);
+      if (isNaN(reviewId)) {
+        return res.status(400).json({ message: "Invalid review ID" });
+      }
+      if (!(await storage.getReview(reviewId))) {
+        return res.status(404).json({ message: "Review not found" });
+      }
+
+      await storage.deleteReview(reviewId);
+      res.json({ message: "Review removed" });
+    } catch (error) {
+      console.error("Error removing review:", error);
+      res.status(500).json({ message: "Error removing review" });
+    }
+  });
+
   // Criteria routes
   app.get(`${API_PREFIX}/criteria`, async (_req, res) => {
     try {

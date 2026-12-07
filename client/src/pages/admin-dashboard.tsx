@@ -53,6 +53,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
+import ReportsQueue from "@/components/reports-queue";
 
 import {
   Form,
@@ -312,6 +313,8 @@ export default function AdminDashboard() {
           <Plus className="mr-2 h-4 w-4" /> Add Restaurant
         </Button>
       </div>
+
+      <ReportsQueue />
 
       {/* Restaurant Management */}
       <Card className="mb-8">

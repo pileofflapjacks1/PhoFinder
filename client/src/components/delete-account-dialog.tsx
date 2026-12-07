@@ -13,16 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/use-auth';
-
-// Errors from apiRequest look like `403: {"message":"..."}`; show just the message.
-function errorText(error: Error) {
-  const json = error.message.replace(/^\d+:\s*/, '');
-  try {
-    return JSON.parse(json).message ?? error.message;
-  } catch {
-    return json;
-  }
-}
+import { apiErrorMessage } from '@/lib/api-error';
 
 interface DeleteAccountDialogProps {
   open: boolean;
@@ -73,7 +64,7 @@ export default function DeleteAccountDialog({ open, onOpenChange }: DeleteAccoun
               onChange={(e) => setPassword(e.target.value)}
             />
             {deleteAccountMutation.error && (
-              <p className="text-sm text-red-600">{errorText(deleteAccountMutation.error)}</p>
+              <p className="text-sm text-red-600">{apiErrorMessage(deleteAccountMutation.error)}</p>
             )}
           </div>
 
