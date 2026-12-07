@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Restaurant, insertRestaurantSchema } from "@shared/schema";
+import { Restaurant, restaurantInputSchema, type RestaurantInput } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Redirect } from "wouter";
 import { Loader2, Plus, Edit, Trash2 } from "lucide-react";
@@ -54,6 +54,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
 import ReportsQueue from "@/components/reports-queue";
+import { ImagePreview, LocationLookup, TagPicker } from "@/components/restaurant-form-fields";
 
 import {
   Form,
@@ -65,14 +66,28 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-// Extended schema with validation
-const restaurantFormSchema = insertRestaurantSchema.extend({
-  priceLevel: z.coerce.number().min(1).max(3),
-  latitude: z.coerce.number().min(-90).max(90),
-  longitude: z.coerce.number().min(-180).max(180),
-});
+// Same rules the server applies (see shared/schema.ts)
+const restaurantFormSchema = restaurantInputSchema;
+type RestaurantFormValues = RestaurantInput;
 
-type RestaurantFormValues = z.infer<typeof restaurantFormSchema>;
+// Tags the app gives their own colours, offered alongside ones already in use
+const STANDARD_TAGS = ["Top Rated", "Best Broth", "Best Value", "Local Favorite"];
+
+const emptyRestaurant: RestaurantFormValues = {
+  name: "",
+  address: "",
+  city: "",
+  state: "",
+  zipCode: "",
+  description: "",
+  priceLevel: 1,
+  imageUrl: "",
+  phoneNumber: "",
+  website: "",
+  latitude: 0,
+  longitude: 0,
+  tags: [],
+};
 
 export default function AdminDashboard() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -117,22 +132,16 @@ export default function AdminDashboard() {
   // Restaurant form
   const form = useForm<RestaurantFormValues>({
     resolver: zodResolver(restaurantFormSchema),
-    defaultValues: {
-      name: "",
-      address: "",
-      city: "",
-      state: "",
-      zipCode: "",
-      description: "",
-      priceLevel: 1,
-      imageUrl: "https://via.placeholder.com/300x200",
-      phoneNumber: "",
-      website: "",
-      latitude: 0,
-      longitude: 0,
-      tags: []
-    }
+    defaultValues: emptyRestaurant,
   });
+
+  const [watchedName, watchedAddress, watchedCity, watchedState, watchedZip, watchedLatitude, watchedLongitude] =
+    form.watch(["name", "address", "city", "state", "zipCode", "latitude", "longitude"]);
+
+  const tagSuggestions = useMemo(() => {
+    const inUse = (restaurants as Restaurant[] | undefined)?.flatMap((r) => r.tags ?? []) ?? [];
+    return Array.from(new Set([...STANDARD_TAGS, ...inUse]));
+  }, [restaurants]);
 
   // Create restaurant mutation
   const createRestaurantMutation = useMutation({
@@ -238,21 +247,7 @@ export default function AdminDashboard() {
 
   const handleAddRestaurant = () => {
     setCurrentRestaurant(null);
-    form.reset({
-      name: "",
-      address: "",
-      city: "",
-      state: "",
-      zipCode: "",
-      description: "",
-      priceLevel: 1,
-      imageUrl: "https://via.placeholder.com/300x200",
-      phoneNumber: "",
-      website: "",
-      latitude: 0,
-      longitude: 0,
-      tags: []
-    });
+    form.reset(emptyRestaurant);
     setIsRestaurantDialogOpen(true);
   };
 
@@ -504,43 +499,52 @@ export default function AdminDashboard() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="latitude"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Latitude</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="any" 
-                          placeholder="Latitude" 
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="longitude"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Longitude</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="any" 
-                          placeholder="Longitude" 
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="col-span-2 space-y-3 rounded-md border p-3">
+                  <div>
+                    <p className="text-sm font-medium">Location</p>
+                    <p className="text-sm text-muted-foreground">
+                      Where the pin goes on the map, and how distances are worked out.
+                    </p>
+                  </div>
+                  <LocationLookup
+                    address={[watchedAddress, watchedCity, watchedState, watchedZip].filter((part) => part?.trim()).join(", ")}
+                    name={watchedName}
+                    latitude={Number(watchedLatitude)}
+                    longitude={Number(watchedLongitude)}
+                    onFound={(lat, lng) => {
+                      form.setValue("latitude", lat, { shouldValidate: true, shouldDirty: true });
+                      form.setValue("longitude", lng, { shouldValidate: true, shouldDirty: true });
+                    }}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="latitude"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Latitude</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="any" placeholder="Latitude" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="longitude"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Longitude</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="any" placeholder="Longitude" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
 
                 <FormField
                   control={form.control}
@@ -549,8 +553,12 @@ export default function AdminDashboard() {
                     <FormItem className="col-span-2">
                       <FormLabel>Image URL</FormLabel>
                       <FormControl>
-                        <Input placeholder="Image URL" {...field} />
+                        <Input placeholder="https://… (optional)" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        Use a photo you have the right to use. Leave empty for the default image.
+                      </FormDescription>
+                      <ImagePreview url={field.value ?? ""} />
                       <FormMessage />
                     </FormItem>
                   )}
@@ -569,6 +577,21 @@ export default function AdminDashboard() {
                           {...field} 
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="tags"
+                  render={({ field }) => (
+                    <FormItem className="col-span-2">
+                      <FormLabel>Tags</FormLabel>
+                      <FormControl>
+                        <TagPicker value={field.value ?? []} onChange={field.onChange} suggestions={tagSuggestions} />
+                      </FormControl>
+                      <FormDescription>Up to 5 labels shown on the restaurant, like Best Broth.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

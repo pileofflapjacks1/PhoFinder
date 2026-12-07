@@ -57,3 +57,29 @@ declare global {
     mapkit: typeof mapkit;
   }
 }
+
+export type GeocodeResult = { lat: number; lng: number; formattedAddress: string };
+
+// Looks up an address with Apple Maps. Resolves to null when nothing matches;
+// rejects with "not-configured" when maps aren't set up.
+export async function geocodeAddress(address: string): Promise<GeocodeResult | null> {
+  const mk = await loadMapKit();
+  return new Promise((resolve, reject) => {
+    new mk.Geocoder().lookup(address, (error, data) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      const place = data.results[0];
+      resolve(
+        place
+          ? {
+              lat: place.coordinate.latitude,
+              lng: place.coordinate.longitude,
+              formattedAddress: place.formattedAddress,
+            }
+          : null,
+      );
+    });
+  });
+}
