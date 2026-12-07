@@ -10,14 +10,17 @@
     --primary: 0 74% 45%;
     --primary-light: 0 74% 60%;
     --primary-dark: 0 74% 35%;
+    --primary-foreground: 0 0% 100%;
     
     --secondary: 150 48% 28%;
     --secondary-light: 150 48% 38%;
     --secondary-dark: 150 48% 22%;
+    --secondary-foreground: 0 0% 100%;
     
     --accent: 33 87% 65%;
     --accent-light: 33 87% 75%;
     --accent-dark: 33 87% 55%;
+    --accent-foreground: 220 14.3% 14.1%;
     
     --muted: 0 0% 96%;
     --muted-foreground: 25 5.3% 44.7%;
@@ -56,14 +59,17 @@
     --primary: 0 70% 45%;
     --primary-light: 0 70% 55%;
     --primary-dark: 0 70% 35%;
+    --primary-foreground: 0 0% 100%;
     
     --secondary: 150 45% 25%;
     --secondary-light: 150 45% 35%;
     --secondary-dark: 150 45% 20%;
+    --secondary-foreground: 0 0% 100%;
     
     --accent: 33 85% 60%;
     --accent-light: 33 85% 70%;
     --accent-dark: 33 85% 50%;
+    --accent-foreground: 224 71% 4%;
     
     --muted: 223 47% 11%;
     --muted-foreground: 215 20.2% 65.1%;
