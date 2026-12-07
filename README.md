@@ -70,7 +70,8 @@ sample reviews.
 | `MAPKIT_KEY_ID` | For maps | Key ID of your MapKit JS key. |
 | `MAPKIT_PRIVATE_KEY` | For maps | Contents of the key's `.p8` file. Newlines can be written as `\n`. Without the three MapKit variables, maps show "Map unavailable" and everything else works. |
 | `VITE_API_URL` | iPhone build only | Public HTTPS address of your server, set in `.env.ios`. See [iPhone app](#iphone-app). |
-| `VITE_CONTACT_EMAIL` | Recommended | Contact email shown in the Terms of Use and Privacy Policy. Without it they say "contact the PhoFinder team". |
+| `VITE_CONTACT_EMAIL` | For the App Store | Contact email shown on the Support page, in the footer, and in the Terms of Use and Privacy Policy. Apple requires the Support URL to give a way to contact you. |
+| `SEED_SAMPLE_REVIEWS` | No | `true` adds a few sample reviews, written as the admin, for development. Leave it unset in production: without it, sample reviews an older version added are removed at startup. |
 | `APNS_KEY_ID` | For notifications | Key ID of your Apple Push Notifications key. See [Push notifications](#push-notifications). |
 | `APNS_PRIVATE_KEY` | For notifications | Contents of that key's `.p8` file. Newlines can be written as `\n`. |
 | `APNS_BUNDLE_ID` | For notifications | The app's bundle ID (`appId` in `capacitor.config.ts`). |
@@ -298,12 +299,15 @@ deployed server, logging in with a token instead of a cookie.
    npm run ios:open
    ```
 
-6. In Xcode, open `App/App/Info.plist` and add
-   **Privacy - Location When In Use Usage Description**
-   (`NSLocationWhenInUseUsageDescription`), with text such as
-   "PhoFinder uses your location to show pho restaurants near you." The app
-   can't ask for location without it. (`npm run ios:build` also installs the
-   native location plugin into the Xcode project.)
+6. In Xcode, open `App/App/Info.plist` and add:
+   - **Privacy - Location When In Use Usage Description**
+     (`NSLocationWhenInUseUsageDescription`), with text such as
+     "PhoFinder uses your location to show pho restaurants near you." The app
+     can't ask for location without it. (`npm run ios:build` also installs the
+     native location plugin into the Xcode project.)
+   - **App Uses Non-Exempt Encryption** (`ITSAppUsesNonExemptEncryption`) set
+     to **NO**. The app only uses the HTTPS built into iOS, which is exempt, and
+     this saves answering the export compliance question for every build.
 7. Under **Signing & Capabilities**, choose your team, then run the app on a
    simulator or your iPhone.
 
@@ -327,8 +331,19 @@ native location, Apple Maps with directions in the Maps app, and push
 notifications.
 
 Account deletion, reporting, blocking, Terms of Use and a Privacy Policy, which
-Apple also requires, are already in place. Add the Privacy Policy URL and the
-[privacy answers](#app-store-privacy-answers) in App Store Connect.
+Apple also requires, are already in place. In App Store Connect:
+
+- **Privacy Policy URL:** `https://<your-server>/privacy`, plus the
+  [privacy answers](#app-store-privacy-answers).
+- **Support URL:** `https://<your-server>/support`. Set `VITE_CONTACT_EMAIL`
+  first (on the server, and in `.env.ios` for the app build), so the page
+  shows how to contact you.
+- **Review notes:** a demo account's username and password, since writing
+  reviews and following restaurants need an account.
+
+Reviewers outside Seattle will see a map with no restaurants near them, so add
+restaurants from the admin dashboard for your launch area, and make sure
+`SEED_SAMPLE_REVIEWS` is not set on the production server.
 
 ## Project layout
 

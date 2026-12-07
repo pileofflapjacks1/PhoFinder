@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'wouter';
-import { IceCreamBowl, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
+import { IceCreamBowl } from 'lucide-react';
+
+const contactEmail = import.meta.env.VITE_CONTACT_EMAIL as string | undefined;
 
 export default function Footer() {
   return (
@@ -15,20 +17,6 @@ export default function Footer() {
             <p className="text-neutral-medium mb-4">
               Finding and rating authentic Vietnamese pho across the city.
             </p>
-            <div className="flex space-x-4">
-              <a href="#" className="text-white hover:text-primary transition-colors">
-                <Facebook size={18} />
-              </a>
-              <a href="#" className="text-white hover:text-primary transition-colors">
-                <Twitter size={18} />
-              </a>
-              <a href="#" className="text-white hover:text-primary transition-colors">
-                <Instagram size={18} />
-              </a>
-              <a href="#" className="text-white hover:text-primary transition-colors">
-                <Linkedin size={18} />
-              </a>
-            </div>
           </div>
           
           <div>
@@ -37,30 +25,25 @@ export default function Footer() {
               <li><Link href="/" className="text-neutral-medium hover:text-white transition-colors">Home</Link></li>
               <li><Link href="/?sort=rating" className="text-neutral-medium hover:text-white transition-colors">Top Rated</Link></li>
               <li><Link href="/?nearby=true" className="text-neutral-medium hover:text-white transition-colors">Near Me</Link></li>
-              <li><Link href="/terms" className="text-neutral-medium hover:text-white transition-colors">Terms of Use</Link></li>
               <li><Link href="/restaurants/1/review" className="text-neutral-medium hover:text-white transition-colors">Write a Review</Link></li>
-              <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Restaurant Owners</a></li>
             </ul>
           </div>
           
           <div>
-            <h3 className="font-heading font-bold text-lg mb-4">About</h3>
+            <h3 className="font-heading font-bold text-lg mb-4">Help</h3>
             <ul className="space-y-2">
-              <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">About Us</a></li>
-              <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">How It Works</a></li>
-              <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Careers</a></li>
-              <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Press</a></li>
-              <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Contact Us</a></li>
+              <li><Link href="/support" className="text-neutral-medium hover:text-white transition-colors">Support</Link></li>
+              {contactEmail && (
+                <li><a href={`mailto:${contactEmail}`} className="text-neutral-medium hover:text-white transition-colors">Contact Us</a></li>
+              )}
+              <li><Link href="/terms" className="text-neutral-medium hover:text-white transition-colors">Terms of Use</Link></li>
+              <li><Link href="/privacy" className="text-neutral-medium hover:text-white transition-colors">Privacy Policy</Link></li>
             </ul>
           </div>
         </div>
         
         <div className="border-t border-neutral-medium mt-8 pt-8 text-center text-neutral-medium">
           <p>&copy; {new Date().getFullYear()} PhởNomenon. All rights reserved.</p>
-          <div className="flex justify-center space-x-4 mt-4">
-            <Link href="/privacy" className="text-neutral-medium hover:text-white transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="text-neutral-medium hover:text-white transition-colors">Terms of Use</Link>
-          </div>
         </div>
       </div>
     </footer>

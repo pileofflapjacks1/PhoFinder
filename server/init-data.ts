@@ -70,14 +70,21 @@ export async function seedDatabase() {
       console.log("Added featured dishes");
     }
     
-    // Add reviews if needed
-    const restaurant1 = await storage.getRestaurant(1);
-    if (restaurant1) {
-      const reviews = await storage.getReviewsForRestaurant(1);
-      if (reviews.length === 0) {
-        await addSampleReviews();
-        console.log("Added sample reviews");
+    // Sample reviews are written as the admin and read like real visits to
+    // real restaurants, so they're only for development. Without
+    // SEED_SAMPLE_REVIEWS=true, any that an older version added are removed.
+    if (process.env.SEED_SAMPLE_REVIEWS === "true") {
+      const restaurant1 = await storage.getRestaurant(1);
+      if (restaurant1) {
+        const reviews = await storage.getReviewsForRestaurant(1);
+        if (reviews.length === 0) {
+          await addSampleReviews(defaultUser.id);
+          console.log("Added sample reviews");
+        }
       }
+    } else {
+      const removed = await removeSampleReviews(defaultUser.id);
+      if (removed > 0) console.log(`Removed ${removed} sample reviews`);
     }
     
     console.log("Database initialization complete!");
@@ -237,85 +244,79 @@ async function addFeaturedDishes() {
   }
 }
 
-async function addSampleReviews() {
-  const sampleReviews = [
-    // Reviews for Pho Bac Súp Shop (ID 1)
-    {
-      restaurantId: 1,
-      userId: 1,
-      overallRating: 4.8,
-      visitDate: new Date('2024-04-01'),
-      comment: "Incredible broth - I could taste the hours of simmering. The meat was tender and the herbs were fresh and abundant. Definitely the best pho I've had in Seattle!",
-      criteriaRatings: [
-        { criteriaId: CriteriaIds.BROTH, rating: 5 },
-        { criteriaId: CriteriaIds.MEAT, rating: 4.5 },
-        { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
-        { criteriaId: CriteriaIds.GREENS, rating: 5 }
-      ]
-    },
-    {
-      restaurantId: 1,
-      userId: 1,
-      overallRating: 4.5,
-      visitDate: new Date('2024-03-15'),
-      comment: "The broth here is on another level - deep, rich, and complex. The modern atmosphere is a bonus. A bit pricey but worth it.",
-      criteriaRatings: [
-        { criteriaId: CriteriaIds.BROTH, rating: 5 },
-        { criteriaId: CriteriaIds.MEAT, rating: 4 },
-        { criteriaId: CriteriaIds.NOODLES, rating: 4 },
-        { criteriaId: CriteriaIds.GREENS, rating: 4.5 }
-      ]
-    },
-    
-    // Reviews for Phở Hồng (ID 2)
-    {
-      restaurantId: 2,
-      userId: 1,
-      overallRating: 4.2,
-      visitDate: new Date('2024-03-20'),
-      comment: "Great value for money. The broth was flavorful, though not quite as rich as some other places. Generous portion size and friendly service.",
-      criteriaRatings: [
-        { criteriaId: CriteriaIds.BROTH, rating: 4 },
-        { criteriaId: CriteriaIds.MEAT, rating: 4 },
-        { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
-        { criteriaId: CriteriaIds.GREENS, rating: 4 }
-      ]
-    },
-    
-    // Reviews for Pho Than Brothers (ID 3)
-    {
-      restaurantId: 3,
-      userId: 1,
-      overallRating: 4.0,
-      visitDate: new Date('2024-02-28'),
-      comment: "A solid choice for pho in the University District. Fast service and the cream puff dessert is a nice touch. Broth is good but could use a bit more depth.",
-      criteriaRatings: [
-        { criteriaId: CriteriaIds.BROTH, rating: 3.5 },
-        { criteriaId: CriteriaIds.MEAT, rating: 4 },
-        { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
-        { criteriaId: CriteriaIds.GREENS, rating: 4 }
-      ]
-    },
-    
-    // Reviews for Ba Bar (ID 4)
-    {
-      restaurantId: 4,
-      userId: 1,
-      overallRating: 4.7,
-      visitDate: new Date('2024-04-10'),
-      comment: "Worth every penny for the quality. The broth is exceptional - complex and aromatic. The meat quality is top-notch and the atmosphere is great for dates or special occasions.",
-      criteriaRatings: [
-        { criteriaId: CriteriaIds.BROTH, rating: 5 },
-        { criteriaId: CriteriaIds.MEAT, rating: 5 },
-        { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
-        { criteriaId: CriteriaIds.GREENS, rating: 4.5 }
-      ]
-    }
-  ];
+const sampleReviews = [
+  // Reviews for Pho Bac Súp Shop (ID 1)
+  {
+    restaurantId: 1,
+    overallRating: 4.8,
+    visitDate: new Date('2024-04-01'),
+    comment: "Incredible broth - I could taste the hours of simmering. The meat was tender and the herbs were fresh and abundant. Definitely the best pho I've had in Seattle!",
+    criteriaRatings: [
+      { criteriaId: CriteriaIds.BROTH, rating: 5 },
+      { criteriaId: CriteriaIds.MEAT, rating: 4.5 },
+      { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+      { criteriaId: CriteriaIds.GREENS, rating: 5 }
+    ]
+  },
+  {
+    restaurantId: 1,
+    overallRating: 4.5,
+    visitDate: new Date('2024-03-15'),
+    comment: "The broth here is on another level - deep, rich, and complex. The modern atmosphere is a bonus. A bit pricey but worth it.",
+    criteriaRatings: [
+      { criteriaId: CriteriaIds.BROTH, rating: 5 },
+      { criteriaId: CriteriaIds.MEAT, rating: 4 },
+      { criteriaId: CriteriaIds.NOODLES, rating: 4 },
+      { criteriaId: CriteriaIds.GREENS, rating: 4.5 }
+    ]
+  },
   
-  // Add each review
+  // Reviews for Phở Hồng (ID 2)
+  {
+    restaurantId: 2,
+    overallRating: 4.2,
+    visitDate: new Date('2024-03-20'),
+    comment: "Great value for money. The broth was flavorful, though not quite as rich as some other places. Generous portion size and friendly service.",
+    criteriaRatings: [
+      { criteriaId: CriteriaIds.BROTH, rating: 4 },
+      { criteriaId: CriteriaIds.MEAT, rating: 4 },
+      { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+      { criteriaId: CriteriaIds.GREENS, rating: 4 }
+    ]
+  },
+  
+  // Reviews for Pho Than Brothers (ID 3)
+  {
+    restaurantId: 3,
+    overallRating: 4.0,
+    visitDate: new Date('2024-02-28'),
+    comment: "A solid choice for pho in the University District. Fast service and the cream puff dessert is a nice touch. Broth is good but could use a bit more depth.",
+    criteriaRatings: [
+      { criteriaId: CriteriaIds.BROTH, rating: 3.5 },
+      { criteriaId: CriteriaIds.MEAT, rating: 4 },
+      { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+      { criteriaId: CriteriaIds.GREENS, rating: 4 }
+    ]
+  },
+  
+  // Reviews for Ba Bar (ID 4)
+  {
+    restaurantId: 4,
+    overallRating: 4.7,
+    visitDate: new Date('2024-04-10'),
+    comment: "Worth every penny for the quality. The broth is exceptional - complex and aromatic. The meat quality is top-notch and the atmosphere is great for dates or special occasions.",
+    criteriaRatings: [
+      { criteriaId: CriteriaIds.BROTH, rating: 5 },
+      { criteriaId: CriteriaIds.MEAT, rating: 5 },
+      { criteriaId: CriteriaIds.NOODLES, rating: 4.5 },
+      { criteriaId: CriteriaIds.GREENS, rating: 4.5 }
+    ]
+  }
+];
+
+async function addSampleReviews(userId: number) {
   for (const reviewData of sampleReviews) {
-    const { restaurantId, userId, overallRating, visitDate, comment, criteriaRatings } = reviewData;
+    const { restaurantId, overallRating, visitDate, comment, criteriaRatings } = reviewData;
     await storage.createReview({ 
       restaurantId, 
       userId, 
@@ -324,4 +325,24 @@ async function addSampleReviews() {
       comment 
     }, criteriaRatings);
   }
+}
+
+// Deletes only reviews that match a sample review exactly: same restaurant,
+// written by the admin account, with the same text.
+async function removeSampleReviews(adminId: number): Promise<number> {
+  let removed = 0;
+  const restaurantIds = Array.from(new Set(sampleReviews.map((r) => r.restaurantId)));
+  for (const restaurantId of restaurantIds) {
+    const samples = new Set(
+      sampleReviews.filter((r) => r.restaurantId === restaurantId).map((r) => r.comment),
+    );
+    const reviews = await storage.getReviewsForRestaurant(restaurantId);
+    for (const review of reviews) {
+      if (review.userId === adminId && review.comment !== null && samples.has(review.comment)) {
+        await storage.deleteReview(review.id);
+        removed++;
+      }
+    }
+  }
+  return removed;
 }
