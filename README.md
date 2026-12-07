@@ -94,6 +94,23 @@ an admin, and has `ADMIN_PASSWORD` as its password. To use the dashboard:
 
 To change the admin password, change `ADMIN_PASSWORD` and restart.
 
+### Adding restaurants
+
+On the dashboard, click **Add Restaurant**:
+
+- **Location:** fill in the address, then click **Find on map**. It looks up
+  the coordinates with Apple Maps and shows a map to check the pin. Without the
+  `MAPKIT_*` settings, enter the latitude and longitude by hand (in Apple Maps,
+  drop a pin on the restaurant). A restaurant can't be saved without a location.
+- **Image URL:** optional, and must start with `https://`. Leave it empty to use
+  the default image (`client/public/images/restaurant-placeholder.svg`). Use
+  photos you have the right to use.
+- **Tags:** up to 5 labels, such as **Top Rated** or **Best Broth**. Pick a
+  suggestion or type your own.
+
+The server checks the same rules, so the API can't save a restaurant without
+them either.
+
 ## Scripts
 
 | Command | What it does |

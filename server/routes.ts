@@ -3,7 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { z } from "zod";
 import { 
-  insertRestaurantSchema, 
+  restaurantInputSchema,
+  restaurantUpdateSchema,
   insertReviewSchema, 
   insertCriteriaRatingSchema,
   REPORT_REASONS,
@@ -110,10 +111,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.post(`${API_PREFIX}/restaurants`, ensureAdmin, async (req, res) => {
     try {
-      const validationResult = insertRestaurantSchema.safeParse(req.body);
+      const validationResult = restaurantInputSchema.safeParse(req.body);
       
       if (!validationResult.success) {
-        return res.status(400).json({ message: "Invalid restaurant data", errors: validationResult.error });
+        return res.status(400).json({ message: validationResult.error.issues[0]?.message ?? "Invalid restaurant data" });
       }
       
       const restaurant = await storage.createRestaurant(validationResult.data);
@@ -131,10 +132,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid restaurant ID" });
       }
       
-      const validationResult = insertRestaurantSchema.partial().safeParse(req.body);
+      const validationResult = restaurantUpdateSchema.safeParse(req.body);
       
       if (!validationResult.success) {
-        return res.status(400).json({ message: "Invalid restaurant data", errors: validationResult.error });
+        return res.status(400).json({ message: validationResult.error.issues[0]?.message ?? "Invalid restaurant data" });
       }
       
       const restaurant = await storage.updateRestaurant(id, validationResult.data);

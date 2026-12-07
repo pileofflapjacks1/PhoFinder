@@ -1,4 +1,5 @@
 import { pool } from "./db";
+import { DEFAULT_RESTAURANT_IMAGE } from "@shared/schema";
 
 async function runMigration() {
   try {
@@ -40,6 +41,18 @@ async function runMigration() {
       console.log("Email column already exists, skipping migration.");
     }
     
+    // The old admin form defaulted restaurant images to via.placeholder.com,
+    // which has shut down. Point those at the bundled placeholder instead.
+    const { rows: [{ exists: hasRestaurants }] } = await pool.query(
+      `SELECT to_regclass('public.restaurants') IS NOT NULL AS exists`,
+    );
+    if (hasRestaurants) {
+      await pool.query(
+        `UPDATE restaurants SET image_url = $1 WHERE image_url LIKE 'https://via.placeholder.com/%'`,
+        [DEFAULT_RESTAURANT_IMAGE],
+      );
+    }
+
     // Terms of Use acceptance (see users.termsVersion in shared/schema.ts)
     await pool.query(`
       ALTER TABLE users

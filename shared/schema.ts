@@ -58,6 +58,50 @@ export const insertRestaurantSchema = createInsertSchema(restaurants).omit({
   id: true,
 });
 
+// Shown for restaurants without a photo. Bundled with the client (it's in
+// client/public), so it also works offline in the iPhone app.
+export const DEFAULT_RESTAURANT_IMAGE = "/images/restaurant-placeholder.svg";
+
+// Admin input for creating or editing a restaurant. Stricter than the table:
+// trims text, requires a real location (0, 0 is the default the old form
+// left in, which put the pin in the ocean), and limits tags.
+const restaurantFields = z.object({
+  name: z.string().trim().min(1, "Enter the restaurant's name").max(120),
+  address: z.string().trim().min(1, "Enter the street address").max(200),
+  city: z.string().trim().min(1, "Enter the city").max(100),
+  state: z.string().trim().min(1, "Enter the state").max(50),
+  zipCode: z.string().trim().min(1, "Enter the zip code").max(20),
+  latitude: z.coerce.number().min(-90).max(90),
+  longitude: z.coerce.number().min(-180).max(180),
+  description: z.string().trim().min(1, "Add a short description").max(1000),
+  priceLevel: z.coerce.number().int().min(1).max(3),
+  // Empty means "use the default image".
+  imageUrl: z
+    .string()
+    .trim()
+    .transform((url) => url || DEFAULT_RESTAURANT_IMAGE)
+    .refine((url) => url.startsWith("/") || /^https:\/\//.test(url), "Use an https:// image address"),
+  phoneNumber: z.string().trim().max(40).nullable().optional(),
+  website: z
+    .string()
+    .trim()
+    .refine((url) => url === "" || /^https?:\/\//.test(url), "Start the website with https://")
+    .nullable()
+    .optional(),
+  tags: z.array(z.string().trim().min(1).max(30)).max(5, "Use at most 5 tags").optional(),
+});
+
+const hasLocation = (r: { latitude?: number; longitude?: number }) =>
+  !(r.latitude === 0 && r.longitude === 0);
+const locationMessage = {
+  message: "Set the location: use Find on map, or enter the coordinates",
+  path: ["latitude"],
+};
+
+export const restaurantInputSchema = restaurantFields.refine(hasLocation, locationMessage);
+export const restaurantUpdateSchema = restaurantFields.partial().refine(hasLocation, locationMessage);
+export type RestaurantInput = z.infer<typeof restaurantInputSchema>;
+
 // Review criteria
 export const reviewCriteria = pgTable("review_criteria", {
   id: serial("id").primaryKey(),
