@@ -19,7 +19,6 @@ import { CriteriaIds } from '@shared/schema';
 
 // Form schema with Zod validation
 const reviewSchema = z.object({
-  userId: z.number().default(1), // In a real app, this would come from authentication
   overallRating: z.number().min(1).max(5),
   comment: z.string().optional(),
   visitDate: z.string().refine(date => !isNaN(Date.parse(date)), {
@@ -56,7 +55,6 @@ export default function AddReview() {
   const form = useForm<z.infer<typeof reviewSchema>>({
     resolver: zodResolver(reviewSchema),
     defaultValues: {
-      userId: 1, // Default user ID
       overallRating: 3,
       comment: "",
       visitDate: new Date().toISOString().slice(0, 10), // Today's date

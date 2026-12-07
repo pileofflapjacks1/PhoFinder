@@ -178,34 +178,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  app.post(`${API_PREFIX}/restaurants/:id/reviews`, async (req, res) => {
+  app.post(`${API_PREFIX}/restaurants/:id/reviews`, ensureAuthenticated, async (req, res) => {
     try {
       const restaurantId = parseInt(req.params.id);
       if (isNaN(restaurantId)) {
         return res.status(400).json({ message: "Invalid restaurant ID" });
       }
-      
-      // Validate review schema
-      const reviewSchema = insertReviewSchema.extend({
-        criteriaRatings: z.array(
-          z.object({
-            criteriaId: z.number(),
-            rating: z.number().min(1).max(5)
-          })
-        )
-      });
-      
+
+      const restaurant = await storage.getRestaurant(restaurantId);
+      if (!restaurant) {
+        return res.status(404).json({ message: "Restaurant not found" });
+      }
+
+      // restaurantId comes from the URL and userId from the session, so the
+      // client must not supply either. visitDate arrives as a date string.
+      const reviewSchema = insertReviewSchema
+        .omit({ restaurantId: true, userId: true })
+        .extend({
+          overallRating: z.number().min(1).max(5),
+          visitDate: z.coerce.date(),
+          criteriaRatings: z.array(
+            z.object({
+              criteriaId: z.number(),
+              rating: z.number().min(1).max(5)
+            })
+          )
+        });
+
       const validationResult = reviewSchema.safeParse(req.body);
-      
+
       if (!validationResult.success) {
         return res.status(400).json({ message: "Invalid review data", errors: validationResult.error });
       }
-      
+
       const { criteriaRatings, ...reviewData } = validationResult.data;
       
       // Create the review with criteria ratings
       const review = await storage.createReview(
-        { ...reviewData, restaurantId },
+        { ...reviewData, restaurantId, userId: req.user!.id },
         criteriaRatings
       );
       
