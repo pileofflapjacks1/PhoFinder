@@ -7,6 +7,12 @@ const config: CapacitorConfig = {
   appName: "PhoFinder",
   // Where `vite build` puts the client.
   webDir: "dist/public",
+  plugins: {
+    PushNotifications: {
+      // Show notifications as banners even while the app is open.
+      presentationOptions: ["badge", "sound", "alert"],
+    },
+  },
 };
 
 export default config;

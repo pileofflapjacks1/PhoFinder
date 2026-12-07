@@ -62,6 +62,10 @@ export default function PrivacyContent() {
           <li>
             <strong>Terms agreement:</strong> which version of our Terms of Use you agreed to, and when.
           </li>
+          <li>
+            <strong>Followed restaurants:</strong> in the iPhone app, the restaurants you follow to hear about new
+            reviews. It's private to you.
+          </li>
         </ul>
       </Section>
 
@@ -77,6 +81,12 @@ export default function PrivacyContent() {
             In the iPhone app, a login token is stored on your device until you log out or delete your account.
           </li>
           <li>
+            <strong>Notifications:</strong> in the iPhone app, if you allow notifications, a notification token
+            for your device, linked to your account so we can send you alerts about restaurants you follow. We
+            remove it when you log out or delete your account. You can turn notifications off at any time in your
+            phone's Settings.
+          </li>
+          <li>
             <strong>Technical logs:</strong> our server logs which pages and features are requested, without
             personal details. Our hosting provider may keep standard technical logs, such as IP addresses, for
             security and reliability.
@@ -89,6 +99,7 @@ export default function PrivacyContent() {
           <li>To run your account and log you in</li>
           <li>To show reviews and restaurant ratings</li>
           <li>To find restaurants near you when you ask</li>
+          <li>To send notifications you've asked for, such as new reviews of restaurants you follow</li>
           <li>To handle reports, enforce our Terms of Use, and keep PhoFinder safe</li>
         </ul>
       </Section>
@@ -112,6 +123,10 @@ export default function PrivacyContent() {
             .
           </li>
           <li>
+            <strong>Apple Push Notification service:</strong> notifications are delivered by Apple, which receives
+            your device's notification token and the notification's text.
+          </li>
+          <li>
             <strong>Image hosts:</strong> some images are loaded from Unsplash, which receives your IP address as
             part of loading them.
           </li>
@@ -125,7 +140,8 @@ export default function PrivacyContent() {
       <Section title="5. How long we keep it">
         <p>
           We keep your information while you have an account. When you delete your account, we immediately delete
-          your account details, reviews, reports, blocks, and login sessions. Copies may remain in backups for a
+          your account details, reviews, reports, blocks, followed restaurants, notification tokens, and login
+          sessions. Copies may remain in backups for a
           limited time before they are overwritten.
         </p>
       </Section>

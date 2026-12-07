@@ -80,6 +80,27 @@ async function runMigration() {
       )
     `);
 
+    // Push notifications (see deviceTokens and restaurantFollows in shared/schema.ts)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS device_tokens (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        token TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        -- Named as Drizzle names it, so db:push sees no difference
+        CONSTRAINT device_tokens_token_unique UNIQUE (token)
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS restaurant_follows (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        restaurant_id INTEGER NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        CONSTRAINT restaurant_follows_user_restaurant UNIQUE (user_id, restaurant_id)
+      )
+    `);
+
     // Commit the transaction
     await pool.query('COMMIT');
     console.log("Database migration completed successfully.");

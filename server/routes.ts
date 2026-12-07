@@ -11,6 +11,8 @@ import {
 } from "@shared/schema";
 import { setupAuth } from "./auth";
 import { setupMapKit } from "./mapkit";
+import { notifyUsers } from "./push";
+import { REPORT_REASON_TEXT } from "./report-reasons";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication
@@ -239,6 +241,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { ...reviewData, restaurantId, userId: req.user!.id },
         criteriaRatings
       );
+
+      // Tell the restaurant's followers, without waiting for it.
+      const author = req.user!;
+      storage
+        .getNewReviewRecipients(restaurantId, author.id)
+        .then((recipients) =>
+          notifyUsers(recipients, {
+            title: `New review at ${restaurant.name}`,
+            body: `${author.username} rated it ${review.overallRating}/5`,
+            path: `/restaurants/${restaurantId}`,
+          }),
+        )
+        .catch((error) => console.error("Error notifying followers:", error));
       
       res.status(201).json(review);
     } catch (error) {
@@ -273,8 +288,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "You can't report your own review" });
       }
 
-      await storage.reportReview(reviewId, req.user!.id, parsed.data.reason, parsed.data.details || null);
+      const isNew = await storage.reportReview(reviewId, req.user!.id, parsed.data.reason, parsed.data.details || null);
       res.status(201).json({ message: "Report received" });
+
+      // Alert admins so reports are handled quickly (Apple expects 24 hours).
+      if (isNew) {
+        Promise.all([storage.getAdminIds(), storage.getRestaurant(review.restaurantId)])
+          .then(([adminIds, restaurant]) =>
+            notifyUsers(adminIds, {
+              title: "New report",
+              body: `A review of ${restaurant?.name ?? "a restaurant"} was reported: ${REPORT_REASON_TEXT[parsed.data.reason]}`,
+              path: "/admin",
+            }),
+          )
+          .catch((error) => console.error("Error notifying admins:", error));
+      }
     } catch (error) {
       console.error("Error reporting review:", error);
       res.status(500).json({ message: "Error reporting review" });
@@ -323,6 +351,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error unblocking user:", error);
       res.status(500).json({ message: "Error unblocking user" });
+    }
+  });
+
+  // Push notifications: devices and followed restaurants
+  const deviceSchema = z.object({ token: z.string().regex(/^[0-9a-fA-F]{32,200}$/) });
+
+  app.post(`${API_PREFIX}/devices`, ensureAuthenticated, async (req, res) => {
+    try {
+      const parsed = deviceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid device token" });
+      }
+      await storage.saveDeviceToken(req.user!.id, parsed.data.token);
+      res.status(201).json({ message: "Device registered" });
+    } catch (error) {
+      console.error("Error registering device:", error);
+      res.status(500).json({ message: "Error registering device" });
+    }
+  });
+
+  // Called by the app when logging out, so the device stops getting this
+  // user's notifications.
+  app.delete(`${API_PREFIX}/devices`, ensureAuthenticated, async (req, res) => {
+    try {
+      const parsed = deviceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid device token" });
+      }
+      await storage.deleteDeviceToken(parsed.data.token, req.user!.id);
+      res.json({ message: "Device removed" });
+    } catch (error) {
+      console.error("Error removing device:", error);
+      res.status(500).json({ message: "Error removing device" });
+    }
+  });
+
+  app.get(`${API_PREFIX}/user/follows`, ensureAuthenticated, async (req, res) => {
+    try {
+      res.json(await storage.getFollowedRestaurantIds(req.user!.id));
+    } catch (error) {
+      console.error("Error getting follows:", error);
+      res.status(500).json({ message: "Error fetching followed restaurants" });
+    }
+  });
+
+  app.post(`${API_PREFIX}/restaurants/:id/follow`, ensureAuthenticated, async (req, res) => {
+    try {
+      const restaurantId = parseInt(req.params.id);
+      if (isNaN(restaurantId)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      if (!(await storage.getRestaurant(restaurantId))) {
+        return res.status(404).json({ message: "Restaurant not found" });
+      }
+      await storage.followRestaurant(req.user!.id, restaurantId);
+      res.status(201).json({ message: "Following" });
+    } catch (error) {
+      console.error("Error following restaurant:", error);
+      res.status(500).json({ message: "Error following restaurant" });
+    }
+  });
+
+  app.delete(`${API_PREFIX}/restaurants/:id/follow`, ensureAuthenticated, async (req, res) => {
+    try {
+      const restaurantId = parseInt(req.params.id);
+      if (isNaN(restaurantId)) {
+        return res.status(400).json({ message: "Invalid restaurant ID" });
+      }
+      await storage.unfollowRestaurant(req.user!.id, restaurantId);
+      res.json({ message: "Unfollowed" });
+    } catch (error) {
+      console.error("Error unfollowing restaurant:", error);
+      res.status(500).json({ message: "Error unfollowing restaurant" });
     }
   });
 
