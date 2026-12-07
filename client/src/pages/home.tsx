@@ -7,7 +7,7 @@ import { StarRating } from '@/components/ui/star-rating';
 import RestaurantCard from '@/components/restaurant-card';
 import MapView from '@/components/map-view';
 import SearchFilters from '@/components/search-filters';
-import { getCurrentLocation } from '@/lib/utils';
+import { getCurrentLocation } from '@/lib/location';
 import { CriteriaIds, type RestaurantWithRatings, type FeaturedDish } from '@shared/schema';
 import { NoodlePattern } from '@/assets/patterns';
 
@@ -110,12 +110,7 @@ export default function Home() {
   // Handle getting user location
   const handleGetUserLocation = async () => {
     try {
-      const position = await getCurrentLocation();
-      const location = {
-        lat: position.coords.latitude,
-        lng: position.coords.longitude
-      };
-      setUserLocation(location);
+      setUserLocation(await getCurrentLocation());
     } catch (error) {
       console.error('Error getting current location:', error);
     }

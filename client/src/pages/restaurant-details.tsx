@@ -9,6 +9,7 @@ import {
   Phone, 
   Star, 
   Globe, 
+  Navigation,
   User 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,8 @@ import { RatingBar } from '@/components/ui/rating-bar';
 import { ThemedRating } from '@/components/ui/themed-rating';
 import MapView from '@/components/map-view';
 import ReviewActions from '@/components/review-actions';
-import { formatPrice, getCurrentLocation } from '@/lib/utils';
+import { formatPrice } from '@/lib/utils';
+import { directionsUrl, getLocationIfAllowed } from '@/lib/location';
 import { CriteriaIds, type RestaurantWithRatings, type ReviewWithDetails } from '@shared/schema';
 
 export default function RestaurantDetails() {
@@ -40,21 +42,10 @@ export default function RestaurantDetails() {
     enabled: !!restaurantId,
   });
   
-  // Get user location when the component mounts
+  // Show the user on the map only if they've already allowed location;
+  // don't prompt just for opening a restaurant.
   useEffect(() => {
-    const getLocation = async () => {
-      try {
-        const position = await getCurrentLocation();
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude
-        });
-      } catch (error) {
-        console.error('Error getting location:', error);
-      }
-    };
-    
-    getLocation();
+    getLocationIfAllowed().then(setUserLocation);
   }, []);
   
   if (!restaurantId) {
@@ -158,6 +149,14 @@ export default function RestaurantDetails() {
                 <p className="text-neutral-dark">
                   {restaurant.address}, {restaurant.city}, {restaurant.state} {restaurant.zipCode}
                 </p>
+                <a
+                  href={directionsUrl(restaurant)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center text-primary hover:underline"
+                >
+                  <Navigation className="mr-1 h-4 w-4" /> Directions
+                </a>
               </div>
             </div>
             
@@ -229,16 +228,14 @@ export default function RestaurantDetails() {
             
             <div>
               <h3 className="text-lg font-heading font-medium mb-4">Location</h3>
-              <div className="h-48 rounded-lg overflow-hidden">
-                {restaurant && (
-                  <MapView 
-                    restaurants={[restaurant]}
-                    userLocation={userLocation}
-                    height="h-48"
-                    className="shadow-none"
-                  />
-                )}
-              </div>
+              {restaurant && (
+                <MapView
+                  restaurants={[restaurant]}
+                  userLocation={userLocation}
+                  height="h-48"
+                  compact
+                />
+              )}
             </div>
           </div>
           
