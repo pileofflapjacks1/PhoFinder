@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Navigation, ArrowRight } from 'lucide-react';
+import { MapPin, Navigation, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StarRating } from '@/components/ui/star-rating';
-import { Link } from 'wouter';
-import { getCurrentLocation, getDistanceText, mapStyles } from '@/lib/utils';
+import { Link, useLocation } from 'wouter';
+import { getDistanceText } from '@/lib/utils';
+import { getCurrentLocation } from '@/lib/location';
+import { loadMapKit } from '@/lib/mapkit';
 import { type RestaurantWithRatings } from '@shared/schema';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -14,7 +16,11 @@ interface MapViewProps {
   onLocationChange?: (location: { lat: number; lng: number }) => void;
   height?: string;
   className?: string;
+  // Just the map, without the header, nearby list and location button
+  compact?: boolean;
 }
+
+type MapStatus = 'loading' | 'ready' | 'unavailable';
 
 export default function MapView({
   restaurants,
@@ -22,14 +28,14 @@ export default function MapView({
   onLocationChange,
   height = 'h-96',
   className = '',
+  compact = false,
 }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const googleMapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const [selectedRestaurant, setSelectedRestaurant] = useState<RestaurantWithRatings | null>(null);
-  const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
-  
+  const mapkitMapRef = useRef<mapkit.Map | null>(null);
+  const [status, setStatus] = useState<MapStatus>('loading');
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [, setLocation] = useLocation();
+
   // Load nearby restaurants when user location is available
   const { data: nearbyRestaurants } = useQuery<RestaurantWithRatings[]>({
     queryKey: ['/api/restaurants/nearby', userLocation?.lat, userLocation?.lng],
@@ -44,185 +50,129 @@ export default function MapView({
       const res = await apiRequest('GET', `/api/restaurants/nearby?${params}`);
       return res.json();
     },
-    enabled: !!userLocation?.lat && !!userLocation?.lng,
+    enabled: !compact && !!userLocation?.lat && !!userLocation?.lng,
   });
-  
-  // Initialize map when the component mounts
+
+  // Create the Apple map once MapKit has loaded. The map container is always
+  // rendered, so it exists by the time MapKit is ready.
   useEffect(() => {
-    // Check if the Google Maps script is already loaded
-    if (window.google && window.google.maps) {
-      initializeMap();
-    } else {
-      // Load the Google Maps script
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''}&libraries=places`;
-      script.async = true;
-      script.defer = true;
-      script.onload = initializeMap;
-      document.head.appendChild(script);
-    }
-    
+    let cancelled = false;
+    loadMapKit()
+      .then((mk) => {
+        if (cancelled || !mapRef.current) return;
+        mapkitMapRef.current = new mk.Map(mapRef.current, {
+          showsMapTypeControl: false,
+          showsUserLocationControl: false,
+          isRotationEnabled: false,
+        });
+        setStatus('ready');
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        if (error.message !== 'not-configured') console.error('Map failed to load:', error);
+        setStatus('unavailable');
+      });
+
     return () => {
-      // Clean up markers when component unmounts
-      if (markersRef.current) {
-        markersRef.current.forEach(marker => marker.setMap(null));
-        markersRef.current = [];
-      }
+      cancelled = true;
+      mapkitMapRef.current?.destroy();
+      mapkitMapRef.current = null;
     };
   }, []);
-  
-  // Initialize the map
-  const initializeMap = () => {
-    if (!mapRef.current) return;
-    
-    const defaultCenter = { lat: 37.7749, lng: -122.4194 }; // San Francisco
-    
-    googleMapRef.current = new google.maps.Map(mapRef.current, {
-      zoom: 12,
-      center: userLocation || defaultCenter,
-      styles: mapStyles,
-      mapTypeControl: false,
-      fullscreenControl: false,
-      streetViewControl: false,
-    });
-    
-    infoWindowRef.current = new google.maps.InfoWindow();
-    
-    setMapLoaded(true);
-  };
-  
-  // Update map when restaurants or user location changes
+
+  // Show restaurant pins (and the user's location) whenever they change.
   useEffect(() => {
-    if (!mapLoaded || !googleMapRef.current) return;
-    
-    // Clear existing markers
-    markersRef.current.forEach(marker => marker.setMap(null));
-    markersRef.current = [];
-    
-    // Add restaurant markers
-    restaurants.forEach(restaurant => {
-      const position = { lat: restaurant.latitude, lng: restaurant.longitude };
-      const marker = new google.maps.Marker({
-        position,
-        map: googleMapRef.current,
-        title: restaurant.name,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          fillColor: '#D42E12',
-          fillOpacity: 1,
-          strokeWeight: 0,
-          scale: 10,
-        },
-        animation: google.maps.Animation.DROP,
-      });
-      
-      marker.addListener('click', () => {
-        if (infoWindowRef.current) {
-          setSelectedRestaurant(restaurant);
-          infoWindowRef.current.setContent(`
-            <div class="p-2">
-              <h3 class="font-bold">${restaurant.name}</h3>
-              <p>${restaurant.address}</p>
-            </div>
-          `);
-          infoWindowRef.current.open(googleMapRef.current, marker);
-        }
-      });
-      
-      markersRef.current.push(marker);
+    const map = mapkitMapRef.current;
+    if (status !== 'ready' || !map) return;
+
+    map.removeAnnotations(map.annotations);
+
+    // With several pins, each pin's bubble gets a "View" button that opens
+    // the restaurant. (On a restaurant's own page there's nothing to open.)
+    const viewButton = (restaurant: RestaurantWithRatings): mapkit.AnnotationCalloutDelegate => ({
+      calloutRightAccessoryForAnnotation: () => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'View';
+        button.style.cssText = 'color:#D42E12;font-weight:600;padding:0 8px';
+        button.onclick = () => setLocation(`/restaurants/${restaurant.id}`);
+        return button;
+      },
     });
-    
-    // Add user location marker if available
+
+    const pins = restaurants.map(
+      (restaurant) =>
+        new mapkit.MarkerAnnotation(new mapkit.Coordinate(restaurant.latitude, restaurant.longitude), {
+          title: restaurant.name,
+          subtitle: restaurant.address,
+          color: '#D42E12',
+          glyphText: '🍜',
+          callout: restaurants.length > 1 ? viewButton(restaurant) : undefined,
+        }),
+    );
+
+    const items: mapkit.Annotation[] = [...pins];
     if (userLocation) {
-      const userMarker = new google.maps.Marker({
-        position: userLocation,
-        map: googleMapRef.current,
-        title: 'Your Location',
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          fillColor: '#276749',
-          fillOpacity: 1,
-          strokeWeight: 0,
-          scale: 8,
-        },
-        zIndex: 1000,
-      });
-      
-      markersRef.current.push(userMarker);
-      
-      // Center map on user location
-      googleMapRef.current.setCenter(userLocation);
+      items.push(
+        new mapkit.MarkerAnnotation(new mapkit.Coordinate(userLocation.lat, userLocation.lng), {
+          title: 'You are here',
+          color: '#276749',
+          glyphText: '•',
+        }),
+      );
     }
-    
-    // Fit bounds to include all markers if we have multiple restaurants
-    if (restaurants.length > 1) {
-      const bounds = new google.maps.LatLngBounds();
-      markersRef.current.forEach(marker => {
-        bounds.extend(marker.getPosition()!);
-      });
-      googleMapRef.current.fitBounds(bounds);
-    } else if (restaurants.length === 1) {
-      // If only one restaurant, center on it
-      googleMapRef.current.setCenter({
-        lat: restaurants[0].latitude,
-        lng: restaurants[0].longitude
-      });
-      googleMapRef.current.setZoom(15);
-    }
-  }, [restaurants, userLocation, mapLoaded]);
-  
-  // Get user current location
+
+    if (items.length === 0) return;
+    map.showItems(items, {
+      animate: false,
+      padding: new mapkit.Padding(40, 40, 40, 40),
+      // Don't zoom in to street level when there's a single pin.
+      minimumSpan: new mapkit.CoordinateSpan(0.01, 0.01),
+    });
+  }, [restaurants, userLocation, status, setLocation]);
+
   const handleGetCurrentLocation = useCallback(async () => {
+    setLocationError(null);
     try {
-      const position = await getCurrentLocation();
-      const location = {
-        lat: position.coords.latitude,
-        lng: position.coords.longitude
-      };
-      
-      if (onLocationChange) {
-        onLocationChange(location);
-      }
-      
-      if (googleMapRef.current) {
-        googleMapRef.current.setCenter(location);
-        googleMapRef.current.setZoom(14);
-      }
+      const location = await getCurrentLocation();
+      onLocationChange?.(location);
     } catch (error) {
-      console.error('Error getting current location:', error);
-      alert('Unable to get your current location. Please check your browser permissions.');
+      setLocationError((error as Error).message);
     }
   }, [onLocationChange]);
-  
-  // If we don't have the Google Maps API, show a placeholder
-  if (!window.google || !window.google.maps) {
-    return (
-      <div className={`bg-white rounded-lg shadow-md overflow-hidden ${className}`}>
-        <div className="p-4 bg-primary text-white">
-          <h3 className="font-heading font-bold text-lg">Pho Restaurants Near You</h3>
-        </div>
-        
-        <div className={`map-container ${height} relative flex items-center justify-center bg-gray-100`}>
-          <div className="text-center p-4">
-            <MapPin className="h-10 w-10 text-primary mx-auto mb-3" />
-            <p className="text-lg font-medium">Map Unavailable</p>
-            <p className="text-sm text-gray-500 mb-2">Map integration requires a Google Maps API key</p>
-            <div className="text-xs text-gray-400">
-              Set VITE_GOOGLE_MAPS_API_KEY in your environment variables
+
+  const mapArea = (
+    <div className={`relative ${height}`}>
+      <div ref={mapRef} className="absolute inset-0" data-testid="apple-map" />
+      {status !== 'ready' && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+          {status === 'loading' ? (
+            <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading map" />
+          ) : (
+            <div className="p-4 text-center">
+              <MapPin className="mx-auto mb-3 h-10 w-10 text-primary" />
+              <p className="text-lg font-medium">Map unavailable</p>
+              {!compact && (
+                <p className="text-sm text-gray-500">You can still browse restaurants and find ones near you.</p>
+              )}
             </div>
-          </div>
+          )}
         </div>
-      </div>
-    );
+      )}
+    </div>
+  );
+
+  if (compact) {
+    return <div className={`overflow-hidden rounded-lg ${className}`}>{mapArea}</div>;
   }
-  
+
   return (
     <div className={`bg-white rounded-lg shadow-md overflow-hidden ${className}`}>
       <div className="p-4 bg-primary text-white">
         <h3 className="font-heading font-bold text-lg">Pho Restaurants Near You</h3>
       </div>
       
-      <div className={`relative ${height}`} ref={mapRef}></div>
+      {mapArea}
       
       <div className="p-4">
         <h4 className="font-heading font-medium mb-3">Near This Location</h4>
@@ -258,6 +208,7 @@ export default function MapView({
           >
             <Navigation className="h-4 w-4 mr-2" /> Use My Current Location
           </Button>
+          {locationError && <p className="mt-2 text-sm text-red-600">{locationError}</p>}
         </div>
       </div>
     </div>

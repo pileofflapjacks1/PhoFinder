@@ -103,10 +103,11 @@ export default function PrivacyContent() {
             information on our behalf, only to run PhoFinder.
           </li>
           <li>
-            <strong>Google Maps:</strong> when a map is shown, it's loaded from Google, which receives your IP
-            address and the map area you view. Google's use of this information is covered by the{' '}
-            <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
-              Google Privacy Policy
+            <strong>Apple Maps:</strong> maps are provided by Apple (MapKit), which receives your IP address and
+            the map area you view. If you tap <strong>Directions</strong>, the Apple Maps app or website opens with
+            the restaurant's location. Apple's use of this information is covered by the{' '}
+            <a className="underline" href="https://www.apple.com/legal/privacy/" target="_blank" rel="noreferrer">
+              Apple Privacy Policy
             </a>
             .
           </li>

@@ -8,7 +8,9 @@ app comes with seed data for restaurants in the Seattle area.
 
 - Browse restaurants with ratings for each part of the bowl, and sort or filter
   by rating, criteria or price
-- Map of restaurants and a "near you" list, using your browser's location
+- Apple Maps of restaurants, a "near you" list using your location (native
+  location in the iPhone app), and directions in Apple Maps (see
+  [Maps](#maps-apple-mapkit))
 - Accounts with email and password; logged-in users can write reviews
 - Users can delete their account and reviews from the user menu
 - Users can report reviews and block other users; admins handle reports from
@@ -21,7 +23,8 @@ app comes with seed data for restaurants in the Seattle area.
 
 ## Tech stack
 
-- **Client:** React, Vite, Tailwind CSS, shadcn/ui, TanStack Query, wouter
+- **Client:** React, Vite, Tailwind CSS, shadcn/ui, TanStack Query, wouter,
+  Apple MapKit JS
 - **Server:** Express, Passport (local strategy), sessions stored in Postgres
 - **Database:** PostgreSQL (Neon serverless driver) with Drizzle ORM
 - **Shared:** `shared/schema.ts` defines the tables, Zod validation and types
@@ -60,7 +63,9 @@ sample reviews.
 | `SESSION_SECRET` | Recommended | Signs login sessions. If it is not set, a random one is made at each start, which logs everyone out on every restart. |
 | `ADMIN_PASSWORD` | For admin access | Password for the `admin` account. Admin login stays disabled until this is set. |
 | `ADMIN_EMAIL` | No | Email of the `admin` account when it is first created. Defaults to `admin@example.com`. |
-| `VITE_GOOGLE_MAPS_API_KEY` | For the map | Google Maps JavaScript API key. Without it the map does not load. |
+| `MAPKIT_TEAM_ID` | For maps | Your Apple Developer Team ID. See [Maps](#maps-apple-mapkit). |
+| `MAPKIT_KEY_ID` | For maps | Key ID of your MapKit JS key. |
+| `MAPKIT_PRIVATE_KEY` | For maps | Contents of the key's `.p8` file. Newlines can be written as `\n`. Without the three MapKit variables, maps show "Map unavailable" and everything else works. |
 | `VITE_API_URL` | iPhone build only | Public HTTPS address of your server, set in `.env.ios`. See [iPhone app](#iphone-app). |
 | `VITE_CONTACT_EMAIL` | Recommended | Contact email shown in the Terms of Use and Privacy Policy. Without it they say "contact the PhoFinder team". |
 | `CORS_ORIGINS` | No | Extra comma-separated origins allowed to call the API. The iPhone app's origin is already allowed. |
@@ -126,6 +131,32 @@ a lawyer review it before you publish the app.
 to the new effective date. Everyone is then asked to agree again before their
 next review.
 
+## Maps (Apple MapKit)
+
+Maps use [MapKit JS](https://developer.apple.com/maps/web/), Apple Maps for web
+pages, on both the website and in the iPhone app. Each restaurant page also has
+a **Directions** link that opens Apple Maps (the Maps app in the iPhone app).
+
+MapKit needs a key from your Apple Developer account. The server uses it to
+sign short-lived map tokens (`GET /api/mapkit-token`), so the key itself never
+reaches the browser.
+
+1. In your Apple Developer account, under **Certificates, Identifiers &
+   Profiles**, create a **Maps ID**, then create a **key** with **MapKit JS**
+   enabled for it. Download the `.p8` file (you can only download it once) and
+   note the **Key ID**. Apple's guide is
+   [Creating a Maps identifier and a private key](https://developer.apple.com/documentation/mapkitjs/creating-a-maps-identifier-and-a-private-key).
+2. Find your **Team ID** under **Membership details**.
+3. Set `MAPKIT_TEAM_ID`, `MAPKIT_KEY_ID` and `MAPKIT_PRIVATE_KEY` (the `.p8`
+   file's contents) on the server, for example in Replit Secrets, and restart.
+
+MapKit JS has a free daily usage allowance; check Apple's current limits.
+
+**Location:** "Near Me" and **Use My Current Location** ask for permission
+when tapped. Restaurant pages only show where you are if you've already allowed
+location, so opening a restaurant never triggers the prompt. In the iPhone app,
+location uses the native location service (`@capacitor/geolocation`).
+
 ## Privacy Policy
 
 The policy is at `/privacy`, linked from the footer and the sign-up form. The
@@ -143,8 +174,8 @@ What the policy relies on in the code:
   never stored.
 - Server logs record only method, path, status and timing (plus the message of
   error responses), never response bodies, so no emails or tokens.
-- The only outside services the client contacts are Google Maps and Unsplash
-  images.
+- The only outside services the client contacts are Apple Maps (MapKit) and
+  Unsplash images.
 - Deleting an account removes the account, reviews, reports, blocks, tokens and
   sessions.
 
@@ -160,7 +191,7 @@ current definitions before submitting:
 | User Content → Other User Content (reviews, reports) | Yes | App Functionality | Yes | No |
 | Identifiers → User ID | Yes | App Functionality | Yes | No |
 | Location → Precise Location | No: used for the request and not stored | | | |
-| Location → Coarse Location | Possibly, if the map shows: Google Maps receives the map area and IP address | App Functionality | No | No |
+| Location → Coarse Location | Possibly, if the map shows: Apple's MapKit receives the map area and IP address | App Functionality | No | No |
 | Everything else (analytics, ads, purchases, contacts, health, browsing) | No | | | |
 
 Use `https://<your-server>/privacy` as the **Privacy Policy URL** in App Store
@@ -216,7 +247,8 @@ deployed server, logging in with a token instead of a cookie.
    **Privacy - Location When In Use Usage Description**
    (`NSLocationWhenInUseUsageDescription`), with text such as
    "PhoFinder uses your location to show pho restaurants near you." The app
-   can't ask for location without it.
+   can't ask for location without it. (`npm run ios:build` also installs the
+   native location plugin into the Xcode project.)
 7. Under **Signing & Capabilities**, choose your team, then run the app on a
    simulator or your iPhone.
 
@@ -235,10 +267,9 @@ Xcode.
 
 ### Before submitting to the App Store
 
-One thing Apple requires that this app doesn't have yet:
-
-- Enough native features that the app isn't "just a website", for example
-  native location, Apple Maps and notifications
+Apple rejects apps that are "just a website" in a wrapper. PhoFinder now uses
+native location and Apple Maps, with directions in the Maps app. Push
+notifications or other native features would strengthen the case further.
 
 Account deletion, reporting, blocking, Terms of Use and a Privacy Policy, which
 Apple also requires, are already in place. Add the Privacy Policy URL and the
