@@ -55,8 +55,9 @@ npm run dev
 ```
 
 The app and API are served together on <http://localhost:5000>. On first
-start the server seeds the review criteria, restaurants, featured dishes and
-sample reviews.
+start the server seeds the review criteria, restaurants and featured dishes.
+To also add a few sample reviews for development, set
+`SEED_SAMPLE_REVIEWS=true`; never set it in production.
 
 ## Environment variables
 
