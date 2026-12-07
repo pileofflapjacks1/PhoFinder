@@ -8,6 +8,9 @@ app comes with seed data for restaurants in the Seattle area.
 
 - Browse restaurants with ratings for each part of the bowl, and sort or filter
   by rating, criteria or price
+- Push notifications in the iPhone app: follow a restaurant to hear about new
+  reviews; admins get alerts for new reports (see
+  [Push notifications](#push-notifications))
 - Apple Maps of restaurants, a "near you" list using your location (native
   location in the iPhone app), and directions in Apple Maps (see
   [Maps](#maps-apple-mapkit))
@@ -68,6 +71,11 @@ sample reviews.
 | `MAPKIT_PRIVATE_KEY` | For maps | Contents of the key's `.p8` file. Newlines can be written as `\n`. Without the three MapKit variables, maps show "Map unavailable" and everything else works. |
 | `VITE_API_URL` | iPhone build only | Public HTTPS address of your server, set in `.env.ios`. See [iPhone app](#iphone-app). |
 | `VITE_CONTACT_EMAIL` | Recommended | Contact email shown in the Terms of Use and Privacy Policy. Without it they say "contact the PhoFinder team". |
+| `APNS_KEY_ID` | For notifications | Key ID of your Apple Push Notifications key. See [Push notifications](#push-notifications). |
+| `APNS_PRIVATE_KEY` | For notifications | Contents of that key's `.p8` file. Newlines can be written as `\n`. |
+| `APNS_BUNDLE_ID` | For notifications | The app's bundle ID (`appId` in `capacitor.config.ts`). |
+| `APNS_TEAM_ID` | No | Your Team ID. Defaults to `MAPKIT_TEAM_ID`. |
+| `APNS_PRODUCTION` | For release builds | `true` for TestFlight and App Store builds. Leave unset for builds run from Xcode, which use Apple's sandbox. |
 | `CORS_ORIGINS` | No | Extra comma-separated origins allowed to call the API. The iPhone app's origin is already allowed. |
 
 On Replit, add these under **Secrets**.
@@ -157,6 +165,50 @@ when tapped. Restaurant pages only show where you are if you've already allowed
 location, so opening a restaurant never triggers the prompt. In the iPhone app,
 location uses the native location service (`@capacitor/geolocation`).
 
+## Push notifications
+
+In the iPhone app:
+
+- **Follow** on a restaurant page sends a notification when someone reviews it.
+  Reviews by people you've blocked, and your own, don't notify you.
+- Admins can **Turn on report alerts** on the admin dashboard, to get a
+  notification when a review is reported.
+- Tapping a notification opens the restaurant, or the admin dashboard.
+
+The app only asks for notification permission when someone taps **Follow** or
+**Turn on report alerts**, and works fully without it. The device is registered
+to whoever is logged in and unregistered on logout. The website doesn't show
+these buttons, since it can't receive the notifications.
+
+### Setup
+
+1. In your Apple Developer account, under **Keys**, create a key with **Apple
+   Push Notifications service (APNs)** enabled, download its `.p8` file, and
+   note the **Key ID**. (You can enable MapKit JS on the same key and use it for
+   both.)
+2. Set `APNS_KEY_ID`, `APNS_PRIVATE_KEY` and `APNS_BUNDLE_ID` on the server.
+   `APNS_TEAM_ID` defaults to `MAPKIT_TEAM_ID`. Set `APNS_PRODUCTION=true` once
+   you ship TestFlight or App Store builds; Xcode builds use the sandbox. If the
+   setting doesn't match the build, Apple rejects device tokens and the server
+   logs a `BadDeviceToken` hint.
+3. In Xcode, select the **App** target, open **Signing & Capabilities**, click
+   **+ Capability** and add **Push Notifications**.
+4. In Xcode, open `App/App/AppDelegate.swift` and add these two methods inside
+   the `AppDelegate` class:
+
+   ```swift
+   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+       NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+   }
+
+   func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+       NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+   }
+   ```
+
+5. Run `npm run ios:build` and test on a real iPhone; the simulator's support
+   for remote notifications is limited.
+
 ## Privacy Policy
 
 The policy is at `/privacy`, linked from the footer and the sign-up form. The
@@ -176,8 +228,10 @@ What the policy relies on in the code:
   error responses), never response bodies, so no emails or tokens.
 - The only outside services the client contacts are Apple Maps (MapKit) and
   Unsplash images.
-- Deleting an account removes the account, reviews, reports, blocks, tokens and
-  sessions.
+- Deleting an account removes the account, reviews, reports, blocks, followed
+  restaurants, notification tokens, login tokens and sessions.
+- The only data sent to Apple's push service is the device token and the
+  notification's title and text.
 
 ### App Store privacy answers
 
@@ -190,6 +244,7 @@ current definitions before submitting:
 | Contact Info → Email Address | Yes | App Functionality | Yes | No |
 | User Content → Other User Content (reviews, reports) | Yes | App Functionality | Yes | No |
 | Identifiers → User ID | Yes | App Functionality | Yes | No |
+| Identifiers → Device ID | Check Apple's definition: the app stores a push notification token per device | App Functionality | Yes | No |
 | Location → Precise Location | No: used for the request and not stored | | | |
 | Location → Coarse Location | Possibly, if the map shows: Apple's MapKit receives the map area and IP address | App Functionality | No | No |
 | Everything else (analytics, ads, purchases, contacts, health, browsing) | No | | | |
@@ -268,8 +323,8 @@ Xcode.
 ### Before submitting to the App Store
 
 Apple rejects apps that are "just a website" in a wrapper. PhoFinder now uses
-native location and Apple Maps, with directions in the Maps app. Push
-notifications or other native features would strengthen the case further.
+native location, Apple Maps with directions in the Maps app, and push
+notifications.
 
 Account deletion, reporting, blocking, Terms of Use and a Privacy Policy, which
 Apple also requires, are already in place. Add the Privacy Policy URL and the

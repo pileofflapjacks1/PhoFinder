@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, useEffect } from "react";
 import {
   useQuery,
   useMutation,
@@ -7,6 +7,7 @@ import {
 import { User, InsertUser } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient, invalidateReviewLists } from "../lib/queryClient";
 import { setAuthToken } from "../lib/auth-token";
+import * as push from "../lib/push";
 
 // In the iPhone app, login and registration also return a token: store it and
 // keep it out of the cached user object.
@@ -51,6 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
+
+  // Register this device for notifications whenever someone is logged in.
+  useEffect(() => {
+    if (user) push.onLogin();
+  }, [user?.id]);
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
@@ -99,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
+        await push.onLogout();
         await apiRequest("POST", "/api/logout");
       } finally {
         await setAuthToken(null);

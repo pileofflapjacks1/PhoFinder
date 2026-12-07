@@ -16,6 +16,8 @@ import {
   apiTokens,
   reviewReports,
   userBlocks,
+  deviceTokens,
+  restaurantFollows,
   type ReportReason,
   type ReportedReview,
   type BlockedUser,
@@ -70,13 +72,23 @@ export interface IStorage {
   deleteReview(id: number): Promise<void>;
 
   // Reporting and blocking
-  reportReview(reviewId: number, reporterId: number, reason: ReportReason, details: string | null): Promise<void>;
+  reportReview(reviewId: number, reporterId: number, reason: ReportReason, details: string | null): Promise<boolean>;
   getOpenReports(): Promise<ReportedReview[]>;
   dismissReports(reviewId: number): Promise<void>;
   blockUser(blockerId: number, blockedId: number): Promise<void>;
   unblockUser(blockerId: number, blockedId: number): Promise<void>;
   getBlockedUsers(blockerId: number): Promise<BlockedUser[]>;
   getHiddenReviewFilter(viewerId: number): Promise<{ blockedUserIds: Set<number>; reportedReviewIds: Set<number> }>;
+
+  // Push notifications
+  saveDeviceToken(userId: number, token: string): Promise<void>;
+  deleteDeviceToken(token: string, userId?: number): Promise<void>;
+  getDeviceTokens(userIds: number[]): Promise<string[]>;
+  followRestaurant(userId: number, restaurantId: number): Promise<void>;
+  unfollowRestaurant(userId: number, restaurantId: number): Promise<void>;
+  getFollowedRestaurantIds(userId: number): Promise<number[]>;
+  getNewReviewRecipients(restaurantId: number, authorId: number): Promise<number[]>;
+  getAdminIds(): Promise<number[]>;
 
   // Criteria methods
   getAllCriteria(): Promise<ReviewCriteria[]>;
@@ -151,6 +163,8 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(userBlocks).where(
         or(eq(userBlocks.blockerId, id), eq(userBlocks.blockedId, id)),
       );
+      await tx.delete(deviceTokens).where(eq(deviceTokens.userId, id));
+      await tx.delete(restaurantFollows).where(eq(restaurantFollows.userId, id));
       await tx.execute(
         sql`DELETE FROM session WHERE (sess::json -> 'passport' ->> 'user')::int = ${id}`,
       );
@@ -418,12 +432,15 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  // Reporting the same review twice keeps the first report.
-  async reportReview(reviewId: number, reporterId: number, reason: ReportReason, details: string | null): Promise<void> {
-    await db
+  // Reporting the same review twice keeps the first report. Returns whether
+  // this was a new report.
+  async reportReview(reviewId: number, reporterId: number, reason: ReportReason, details: string | null): Promise<boolean> {
+    const inserted = await db
       .insert(reviewReports)
       .values({ reviewId, reporterId, reason, details })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: reviewReports.id });
+    return inserted.length > 0;
   }
 
   async getOpenReports(): Promise<ReportedReview[]> {
@@ -513,6 +530,71 @@ export class DatabaseStorage implements IStorage {
       blockedUserIds: new Set(blocks.map((b) => b.id)),
       reportedReviewIds: new Set(reports.map((r) => r.id)),
     };
+  }
+
+  // A device token moves to whoever logs in on that device.
+  async saveDeviceToken(userId: number, token: string): Promise<void> {
+    await db
+      .insert(deviceTokens)
+      .values({ userId, token })
+      .onConflictDoUpdate({ target: deviceTokens.token, set: { userId, createdAt: new Date() } });
+  }
+
+  async deleteDeviceToken(token: string, userId?: number): Promise<void> {
+    await db
+      .delete(deviceTokens)
+      .where(
+        userId === undefined
+          ? eq(deviceTokens.token, token)
+          : and(eq(deviceTokens.token, token), eq(deviceTokens.userId, userId)),
+      );
+  }
+
+  async getDeviceTokens(userIds: number[]): Promise<string[]> {
+    if (userIds.length === 0) return [];
+    const rows = await db
+      .select({ token: deviceTokens.token })
+      .from(deviceTokens)
+      .where(inArray(deviceTokens.userId, userIds));
+    return rows.map((r) => r.token);
+  }
+
+  async followRestaurant(userId: number, restaurantId: number): Promise<void> {
+    await db.insert(restaurantFollows).values({ userId, restaurantId }).onConflictDoNothing();
+  }
+
+  async unfollowRestaurant(userId: number, restaurantId: number): Promise<void> {
+    await db
+      .delete(restaurantFollows)
+      .where(and(eq(restaurantFollows.userId, userId), eq(restaurantFollows.restaurantId, restaurantId)));
+  }
+
+  async getFollowedRestaurantIds(userId: number): Promise<number[]> {
+    const rows = await db
+      .select({ id: restaurantFollows.restaurantId })
+      .from(restaurantFollows)
+      .where(eq(restaurantFollows.userId, userId));
+    return rows.map((r) => r.id);
+  }
+
+  // Followers of a restaurant to tell about a new review: not the author, and
+  // not anyone who has blocked the author.
+  async getNewReviewRecipients(restaurantId: number, authorId: number): Promise<number[]> {
+    const followers = await db
+      .select({ id: restaurantFollows.userId })
+      .from(restaurantFollows)
+      .where(eq(restaurantFollows.restaurantId, restaurantId));
+    const blockedBy = await db
+      .select({ id: userBlocks.blockerId })
+      .from(userBlocks)
+      .where(eq(userBlocks.blockedId, authorId));
+    const exclude = new Set([authorId, ...blockedBy.map((b) => b.id)]);
+    return followers.map((f) => f.id).filter((id) => !exclude.has(id));
+  }
+
+  async getAdminIds(): Promise<number[]> {
+    const rows = await db.select({ id: users.id }).from(users).where(eq(users.isAdmin, true));
+    return rows.map((r) => r.id);
   }
 
   // Criteria methods

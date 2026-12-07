@@ -1,5 +1,6 @@
-import { createPrivateKey, sign, type KeyObject } from "crypto";
+import type { KeyObject } from "crypto";
 import type { Express } from "express";
+import { loadAppleKey, signES256Jwt } from "./jwt";
 
 // Apple Maps (MapKit JS) needs a short-lived token signed with a MapKit key
 // from your Apple Developer account. Set:
@@ -13,32 +14,20 @@ const TOKEN_LIFETIME_SECONDS = 30 * 60;
 function loadKey(): { teamId: string; keyId: string; key: KeyObject } | null {
   const teamId = process.env.MAPKIT_TEAM_ID;
   const keyId = process.env.MAPKIT_KEY_ID;
-  const pem = process.env.MAPKIT_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!teamId || !keyId || !pem) return null;
-  try {
-    return { teamId, keyId, key: createPrivateKey(pem) };
-  } catch (error) {
-    console.error("MAPKIT_PRIVATE_KEY is not a valid private key:", error);
-    return null;
-  }
+  const key = loadAppleKey(process.env.MAPKIT_PRIVATE_KEY, "MAPKIT_PRIVATE_KEY");
+  if (!teamId || !keyId || !key) return null;
+  return { teamId, keyId, key };
 }
-
-const base64url = (data: Buffer | string) => Buffer.from(data).toString("base64url");
 
 export function createMapKitToken(
   config: { teamId: string; keyId: string; key: KeyObject },
   now = Math.floor(Date.now() / 1000),
 ): string {
-  const header = base64url(JSON.stringify({ alg: "ES256", kid: config.keyId, typ: "JWT" }));
-  const payload = base64url(
-    JSON.stringify({ iss: config.teamId, iat: now, exp: now + TOKEN_LIFETIME_SECONDS }),
-  );
-  // JWTs use the raw r||s form of the ECDSA signature, not DER.
-  const signature = sign("sha256", Buffer.from(`${header}.${payload}`), {
-    key: config.key,
-    dsaEncoding: "ieee-p1363",
+  return signES256Jwt(config.key, config.keyId, {
+    iss: config.teamId,
+    iat: now,
+    exp: now + TOKEN_LIFETIME_SECONDS,
   });
-  return `${header}.${payload}.${base64url(signature)}`;
 }
 
 export function setupMapKit(app: Express) {

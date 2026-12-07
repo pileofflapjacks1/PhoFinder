@@ -127,6 +127,23 @@ export const userBlocks = pgTable("user_blocks", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [unique("user_blocks_blocker_blocked").on(t.blockerId, t.blockedId)]);
 
+// iPhone push notification tokens. A device belongs to the user last logged
+// in on it.
+export const deviceTokens = pgTable("device_tokens", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  token: text("token").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Restaurants a user follows, to be notified of new reviews.
+export const restaurantFollows = pgTable("restaurant_follows", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  restaurantId: integer("restaurant_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [unique("restaurant_follows_user_restaurant").on(t.userId, t.restaurantId)]);
+
 // Type definitions
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;

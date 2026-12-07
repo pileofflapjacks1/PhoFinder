@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, Loader2, Trash2 } from 'lucide-react';
+import { Bell, Check, Loader2, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,10 +8,47 @@ import { REPORT_REASON_LABELS } from '@/components/review-actions';
 import { useToast } from '@/hooks/use-toast';
 import { apiErrorMessage } from '@/lib/api-error';
 import { apiRequest, queryClient } from '@/lib/queryClient';
+import { enablePush, pushAllowed, pushSupported } from '@/lib/push';
 import type { ReportedReview } from '@shared/schema';
 
 // Admin queue of reviews that users reported. Apple expects reports to be
 // acted on promptly (within 24 hours), so open reports are listed first.
+// In the iPhone app, lets an admin turn on notifications for new reports.
+function ReportAlertsButton() {
+  const { toast } = useToast();
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    pushAllowed().then(setAllowed);
+  }, []);
+
+  if (!pushSupported || allowed === null) return null;
+  if (allowed) {
+    return (
+      <span className="flex items-center text-sm text-muted-foreground">
+        <Bell className="mr-1 h-4 w-4" /> Report alerts on
+      </span>
+    );
+  }
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={async () => {
+        const granted = await enablePush();
+        setAllowed(granted);
+        toast(
+          granted
+            ? { title: 'Report alerts on', description: "You'll get a notification when a review is reported." }
+            : { title: 'Notifications are off', description: 'Turn them on in Settings > PhoFinder > Notifications.' },
+        );
+      }}
+    >
+      <Bell className="mr-2 h-4 w-4" /> Turn on report alerts
+    </Button>
+  );
+}
+
 export default function ReportsQueue() {
   const { toast } = useToast();
   const { data: reported, isLoading } = useQuery<ReportedReview[]>({
@@ -47,10 +85,13 @@ export default function ReportsQueue() {
   return (
     <Card className="mb-8">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          Reported Reviews
-          {reported && reported.length > 0 && <Badge variant="destructive">{reported.length}</Badge>}
-        </CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2">
+            Reported Reviews
+            {reported && reported.length > 0 && <Badge variant="destructive">{reported.length}</Badge>}
+          </CardTitle>
+          <ReportAlertsButton />
+        </div>
         <CardDescription>Remove reviews that break the rules, or dismiss reports to keep them up.</CardDescription>
       </CardHeader>
       <CardContent>

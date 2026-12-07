@@ -21,6 +21,7 @@ import { RatingBar } from '@/components/ui/rating-bar';
 import { ThemedRating } from '@/components/ui/themed-rating';
 import MapView from '@/components/map-view';
 import ReviewActions from '@/components/review-actions';
+import FollowButton from '@/components/follow-button';
 import { formatPrice } from '@/lib/utils';
 import { directionsUrl, getLocationIfAllowed } from '@/lib/location';
 import { CriteriaIds, type RestaurantWithRatings, type ReviewWithDetails } from '@shared/schema';
@@ -241,12 +242,14 @@ export default function RestaurantDetails() {
           
           <div className="mb-6">
             <h2 className="text-2xl font-heading font-bold mb-4">Reviews ({restaurant.reviewCount})</h2>
-            <Button 
-              className="bg-primary hover:bg-primary-dark text-white mb-6"
-              onClick={() => window.location.href = `/restaurants/${restaurant.id}/review`}
-            >
-              <Star className="h-4 w-4 mr-2" /> Write a Review
-            </Button>
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <Button asChild className="bg-primary hover:bg-primary-dark text-white">
+                <Link href={`/restaurants/${restaurant.id}/review`}>
+                  <Star className="h-4 w-4 mr-2" /> Write a Review
+                </Link>
+              </Button>
+              <FollowButton restaurantId={restaurant.id} restaurantName={restaurant.name} />
+            </div>
             
             {isLoadingReviews ? (
               <p>Loading reviews...</p>
