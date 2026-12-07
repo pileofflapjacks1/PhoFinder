@@ -6,6 +6,7 @@ import { StarRating } from '@/components/ui/star-rating';
 import { Link } from 'wouter';
 import { getCurrentLocation, getDistanceText, mapStyles } from '@/lib/utils';
 import { type RestaurantWithRatings } from '@shared/schema';
+import { apiRequest } from '@/lib/queryClient';
 
 interface MapViewProps {
   restaurants: RestaurantWithRatings[];
@@ -40,8 +41,7 @@ export default function MapView({
         lng: String(userLocation!.lng),
         limit: '3',
       });
-      const res = await fetch(`/api/restaurants/nearby?${params}`, { credentials: 'include' });
-      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      const res = await apiRequest('GET', `/api/restaurants/nearby?${params}`);
       return res.json();
     },
     enabled: !!userLocation?.lat && !!userLocation?.lng,
