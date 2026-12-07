@@ -15,7 +15,7 @@ import { ThemedRating } from '@/components/ui/themed-rating';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { queryClient } from '@/lib/queryClient';
-import { CriteriaIds } from '@shared/schema';
+import { CriteriaIds, type RestaurantWithRatings } from '@shared/schema';
 
 // Form schema with Zod validation
 const reviewSchema = z.object({
@@ -46,7 +46,7 @@ export default function AddReview() {
   const [overallRating, setOverallRating] = useState(3);
   
   // Fetch restaurant details
-  const { data: restaurant, isLoading } = useQuery({
+  const { data: restaurant, isLoading } = useQuery<RestaurantWithRatings>({
     queryKey: [`/api/restaurants/${restaurantId}`],
     enabled: !!restaurantId,
   });

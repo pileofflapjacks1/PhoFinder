@@ -28,13 +28,13 @@ export default function RestaurantDetails() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | undefined>();
   
   // Fetch restaurant details
-  const { data: restaurant, isLoading: isLoadingRestaurant } = useQuery({
+  const { data: restaurant, isLoading: isLoadingRestaurant } = useQuery<RestaurantWithRatings>({
     queryKey: [`/api/restaurants/${restaurantId}`],
     enabled: !!restaurantId,
   });
   
   // Fetch reviews for this restaurant
-  const { data: reviews, isLoading: isLoadingReviews } = useQuery({
+  const { data: reviews, isLoading: isLoadingReviews } = useQuery<ReviewWithDetails[]>({
     queryKey: [`/api/restaurants/${restaurantId}/reviews`],
     enabled: !!restaurantId,
   });

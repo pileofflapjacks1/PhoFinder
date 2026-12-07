@@ -33,12 +33,12 @@ export default function Home() {
   }, [nearbyParam]);
   
   // Fetch restaurants from API
-  const { data: restaurants, isLoading: isLoadingRestaurants } = useQuery({
+  const { data: restaurants, isLoading: isLoadingRestaurants } = useQuery<RestaurantWithRatings[]>({
     queryKey: ['/api/restaurants'],
   });
   
   // Fetch featured dishes from API
-  const { data: featuredDishes, isLoading: isLoadingDishes } = useQuery({
+  const { data: featuredDishes, isLoading: isLoadingDishes } = useQuery<FeaturedDish[]>({
     queryKey: ['/api/featured-dishes'],
   });
   
