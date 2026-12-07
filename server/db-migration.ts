@@ -40,6 +40,16 @@ async function runMigration() {
       console.log("Email column already exists, skipping migration.");
     }
     
+    // Login tokens for the iPhone app (see apiTokens in shared/schema.ts)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS api_tokens (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `);
+
     // Commit the transaction
     await pool.query('COMMIT');
     console.log("Database migration completed successfully.");

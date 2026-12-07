@@ -1,6 +1,6 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Express } from "express";
+import { Express, Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
@@ -34,6 +34,40 @@ export async function comparePasswords(supplied: string, stored: string) {
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
+// Origins the iPhone app's web view uses (Capacitor), plus any extra ones from
+// CORS_ORIGINS (comma-separated). The browser site is same-origin and needs none.
+const allowedOrigins = new Set([
+  "capacitor://localhost",
+  "http://localhost",
+  ...(process.env.CORS_ORIGINS?.split(",").map((o) => o.trim()).filter(Boolean) ?? []),
+]);
+
+// The app authenticates with "Authorization: Bearer <token>" instead of
+// cookies, so CORS never needs to allow credentials.
+function cors(req: Request, res: Response, next: NextFunction) {
+  const origin = req.get("Origin");
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Auth-Mode");
+    res.setHeader("Access-Control-Max-Age", "600");
+    if (req.method === "OPTIONS") return res.sendStatus(204);
+  }
+  next();
+}
+
+function bearerToken(req: Request): string | undefined {
+  const header = req.get("Authorization");
+  return header?.startsWith("Bearer ") ? header.slice(7).trim() || undefined : undefined;
+}
+
+// Clients that send "X-Auth-Mode: token" (the iPhone app) get a token back
+// from login and registration instead of a session cookie.
+function wantsToken(req: Request) {
+  return req.get("X-Auth-Mode") === "token";
+}
+
 export function setupAuth(app: Express) {
   // Generate a secure session secret or use environment variable
   const sessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
@@ -55,6 +89,20 @@ export function setupAuth(app: Express) {
   app.use(session(sessionSettings));
   app.use(passport.initialize());
   app.use(passport.session());
+  app.use("/api", cors);
+
+  // Log in requests that carry an app token.
+  app.use(async (req, _res, next) => {
+    const token = bearerToken(req);
+    if (!token || req.user) return next();
+    try {
+      const user = await storage.getUserByApiToken(token);
+      if (user) req.user = user;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  });
 
   // Configure Passport local strategy to use email instead of username
   passport.use(
@@ -128,7 +176,12 @@ export function setupAuth(app: Express) {
       
       // Sanitize user object before returning
       const { password: _, ...safeUser } = user;
-      
+
+      if (wantsToken(req)) {
+        const token = await storage.createApiToken(user.id);
+        return res.status(201).json({ ...safeUser, token });
+      }
+
       // Log the user in after registration
       req.login(user, (err) => {
         if (err) return next(err);
@@ -145,7 +198,16 @@ export function setupAuth(app: Express) {
     passport.authenticate("local", (err: Error, user: Express.User, info: any) => {
       if (err) return next(err);
       if (!user) return res.status(401).json({ message: info?.message || "Authentication failed" });
-      
+
+      if (wantsToken(req)) {
+        const { password, ...safeUser } = user;
+        storage
+          .createApiToken(user.id)
+          .then((token) => res.status(200).json({ ...safeUser, token }))
+          .catch(next);
+        return;
+      }
+
       req.login(user, (err) => {
         if (err) return next(err);
         
@@ -157,7 +219,16 @@ export function setupAuth(app: Express) {
   });
 
   // Logout endpoint
-  app.post("/api/logout", (req, res, next) => {
+  app.post("/api/logout", async (req, res, next) => {
+    const token = bearerToken(req);
+    if (token) {
+      try {
+        await storage.deleteApiToken(token);
+        return res.status(200).json({ message: "Logged out successfully" });
+      } catch (error) {
+        return next(error);
+      }
+    }
     req.logout((err) => {
       if (err) return next(err);
       res.status(200).json({ message: "Logged out successfully" });
@@ -173,5 +244,39 @@ export function setupAuth(app: Express) {
     // Sanitize user object before returning
     const { password, ...safeUser } = req.user;
     res.json(safeUser);
+  });
+
+  // Delete the current user's account and everything tied to it. Apple
+  // requires apps that offer sign-up to offer this too. The password is
+  // asked again so a borrowed, logged-in phone can't delete the account.
+  app.delete("/api/user", async (req, res, next) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+
+    try {
+      const { password } = req.body ?? {};
+      if (typeof password !== "string" || !(await comparePasswords(password, req.user.password))) {
+        return res.status(403).json({ message: "Incorrect password" });
+      }
+      if (req.user.isAdmin) {
+        return res.status(400).json({ message: "Admin accounts can't be deleted from the app" });
+      }
+
+      await storage.deleteUser(req.user.id);
+
+      if (bearerToken(req)) {
+        return res.status(200).json({ message: "Account deleted" });
+      }
+      req.logout((err) => {
+        if (err) return next(err);
+        req.session.destroy(() => {
+          res.clearCookie("connect.sid");
+          res.status(200).json({ message: "Account deleted" });
+        });
+      });
+    } catch (error) {
+      next(error);
+    }
   });
 }

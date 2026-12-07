@@ -13,6 +13,7 @@ import {
   criteriaRatings,
   type CriteriaRating,
   featuredDishes,
+  apiTokens,
   type FeaturedDish,
   type InsertFeaturedDish,
   type RestaurantWithRatings,
@@ -21,7 +22,8 @@ import {
 } from "@shared/schema";
 
 import { db } from "./db";
-import { eq, and, like, desc, asc } from "drizzle-orm";
+import { eq, and, like, desc, asc, inArray, sql } from "drizzle-orm";
+import { createHash, randomBytes } from "crypto";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -36,6 +38,12 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   isUserAdmin(userId: number): Promise<boolean>;
+  deleteUser(id: number): Promise<void>;
+
+  // App login tokens
+  createApiToken(userId: number): Promise<string>;
+  getUserByApiToken(token: string): Promise<User | undefined>;
+  deleteApiToken(token: string): Promise<void>;
   updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin">>): Promise<User | undefined>;
   
   // Restaurant methods
@@ -102,6 +110,50 @@ export class DatabaseStorage implements IStorage {
   async updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin">>): Promise<User | undefined> {
     const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
     return user || undefined;
+  }
+
+  // Removes the user and everything tied to them: their reviews and those
+  // reviews' ratings, app tokens and login sessions.
+  async deleteUser(id: number): Promise<void> {
+    await db.transaction(async (tx) => {
+      const userReviews = await tx
+        .select({ id: reviews.id })
+        .from(reviews)
+        .where(eq(reviews.userId, id));
+      const reviewIds = userReviews.map((r) => r.id);
+      if (reviewIds.length > 0) {
+        await tx.delete(criteriaRatings).where(inArray(criteriaRatings.reviewId, reviewIds));
+        await tx.delete(reviews).where(inArray(reviews.id, reviewIds));
+      }
+      await tx.delete(apiTokens).where(eq(apiTokens.userId, id));
+      await tx.execute(
+        sql`DELETE FROM session WHERE (sess::json -> 'passport' ->> 'user')::int = ${id}`,
+      );
+      await tx.delete(users).where(eq(users.id, id));
+    });
+  }
+
+  private hashToken(token: string): string {
+    return createHash("sha256").update(token).digest("hex");
+  }
+
+  async createApiToken(userId: number): Promise<string> {
+    const token = randomBytes(32).toString("hex");
+    await db.insert(apiTokens).values({ userId, tokenHash: this.hashToken(token) });
+    return token;
+  }
+
+  async getUserByApiToken(token: string): Promise<User | undefined> {
+    const [row] = await db
+      .select({ user: users })
+      .from(apiTokens)
+      .innerJoin(users, eq(apiTokens.userId, users.id))
+      .where(eq(apiTokens.tokenHash, this.hashToken(token)));
+    return row?.user;
+  }
+
+  async deleteApiToken(token: string): Promise<void> {
+    await db.delete(apiTokens).where(eq(apiTokens.tokenHash, this.hashToken(token)));
   }
 
   async isUserAdmin(userId: number): Promise<boolean> {

@@ -6,6 +6,15 @@ import {
 } from "@tanstack/react-query";
 import { User, InsertUser } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
+import { setAuthToken } from "../lib/auth-token";
+
+// In the iPhone app, login and registration also return a token: store it and
+// keep it out of the cached user object.
+async function readUser(res: Response): Promise<User> {
+  const { token, ...user } = await res.json();
+  if (token) await setAuthToken(token);
+  return user;
+}
 import { useToast } from "@/hooks/use-toast";
 
 type AuthContextType = {
@@ -15,6 +24,7 @@ type AuthContextType = {
   loginMutation: UseMutationResult<User, Error, LoginData>;
   logoutMutation: UseMutationResult<void, Error, void>;
   registerMutation: UseMutationResult<User, Error, RegisterData>;
+  deleteAccountMutation: UseMutationResult<void, Error, string>;
 };
 
 type LoginData = {
@@ -44,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       const res = await apiRequest("POST", "/api/login", credentials);
-      return await res.json();
+      return readUser(res);
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
@@ -65,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registerMutation = useMutation({
     mutationFn: async (credentials: RegisterData) => {
       const res = await apiRequest("POST", "/api/register", credentials);
-      return await res.json();
+      return readUser(res);
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
@@ -85,7 +95,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/logout");
+      try {
+        await apiRequest("POST", "/api/logout");
+      } finally {
+        await setAuthToken(null);
+      }
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
@@ -103,6 +117,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  const deleteAccountMutation = useMutation({
+    mutationFn: async (password: string) => {
+      await apiRequest("DELETE", "/api/user", { password });
+      await setAuthToken(null);
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(["/api/user"], null);
+      // The user's reviews are gone, so refresh ratings and review lists.
+      queryClient.invalidateQueries();
+      toast({
+        title: "Account deleted",
+        description: "Your account and reviews have been removed.",
+      });
+    },
+  });
+
   return (
     <AuthContext.Provider
       value={{
@@ -112,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginMutation,
         logoutMutation,
         registerMutation,
+        deleteAccountMutation,
       }}
     >
       {children}

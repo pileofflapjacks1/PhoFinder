@@ -20,6 +20,15 @@ export const insertUserSchema = createInsertSchema(users).pick({
   name: true,
 });
 
+// Login tokens for the iPhone app, which can't rely on session cookies.
+// Only a SHA-256 hash of each token is stored.
+export const apiTokens = pgTable("api_tokens", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Restaurant table
 export const restaurants = pgTable("restaurants", {
   id: serial("id").primaryKey(),

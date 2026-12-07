@@ -10,7 +10,9 @@ app comes with seed data for restaurants in the Seattle area.
   by rating, criteria or price
 - Map of restaurants and a "near you" list, using your browser's location
 - Accounts with email and password; logged-in users can write reviews
+- Users can delete their account and reviews from the user menu
 - Admin dashboard for adding, editing and deleting restaurants
+- iPhone app built from the same code with Capacitor (see [iPhone app](#iphone-app))
 
 ## Tech stack
 
@@ -54,6 +56,8 @@ sample reviews.
 | `ADMIN_PASSWORD` | For admin access | Password for the `admin` account. Admin login stays disabled until this is set. |
 | `ADMIN_EMAIL` | No | Email of the `admin` account when it is first created. Defaults to `admin@example.com`. |
 | `VITE_GOOGLE_MAPS_API_KEY` | For the map | Google Maps JavaScript API key. Without it the map does not load. |
+| `VITE_API_URL` | iPhone build only | Public HTTPS address of your server, set in `.env.ios`. See [iPhone app](#iphone-app). |
+| `CORS_ORIGINS` | No | Extra comma-separated origins allowed to call the API. The iPhone app's origin is already allowed. |
 
 On Replit, add these under **Secrets**.
 
@@ -78,6 +82,86 @@ To change the admin password, change `ADMIN_PASSWORD` and restart.
 | `npm start` | Runs the production build |
 | `npm run check` | Type-checks the whole project |
 | `npm run db:push` | Syncs the database tables with `shared/schema.ts` |
+| `npm run ios:build` | Builds the client for the iPhone app and copies it into the Xcode project |
+| `npm run ios:open` | Opens the Xcode project |
+
+## iPhone app
+
+The iPhone app is the same React client wrapped with
+[Capacitor](https://capacitorjs.com). It runs on the phone and talks to your
+deployed server, logging in with a token instead of a cookie.
+
+### What you need
+
+- A Mac with Xcode and Node.js 24 or later (the Capacitor command-line tool
+  requires it)
+- An Apple Developer Program membership
+- The server deployed at a public HTTPS address (for example, a Replit
+  deployment)
+
+### First-time setup
+
+1. Deploy the server, so the app has something to talk to.
+2. Choose your bundle ID, for example `com.yourname.phofinder`, and put it in
+   `appId` in `capacitor.config.ts`. It must be unique on the App Store.
+3. Create `.env.ios` from the example and set your server's address:
+
+   ```bash
+   cp .env.ios.example .env.ios
+   ```
+
+4. Install dependencies and generate the Xcode project. This creates the `ios/`
+   folder, which you should commit:
+
+   ```bash
+   npm install
+   ```
+
+   ```bash
+   npx cap add ios
+   ```
+
+5. Build the app and open it in Xcode:
+
+   ```bash
+   npm run ios:build
+   ```
+
+   ```bash
+   npm run ios:open
+   ```
+
+6. In Xcode, open `App/App/Info.plist` and add
+   **Privacy - Location When In Use Usage Description**
+   (`NSLocationWhenInUseUsageDescription`), with text such as
+   "PhoFinder uses your location to show pho restaurants near you." The app
+   can't ask for location without it.
+7. Under **Signing & Capabilities**, choose your team, then run the app on a
+   simulator or your iPhone.
+
+After changing the client code, run `npm run ios:build` again and rebuild in
+Xcode.
+
+### How app login works
+
+- The app sends `X-Auth-Mode: token` with login and registration, and the
+  server returns a token instead of setting a cookie.
+- The app stores the token with Capacitor Preferences and sends it as
+  `Authorization: Bearer <token>`. Logging out deletes it on the server.
+- The server only stores a hash of each token, in the `api_tokens` table, which
+  it creates on startup.
+- The website is unchanged and still uses its session cookie.
+
+### Before submitting to the App Store
+
+Apple requires a few things this app doesn't have yet:
+
+- Ways to report reviews and block users, plus a way for you to act on reports
+- A privacy policy URL that covers location and email addresses
+- Enough native features that the app isn't "just a website", for example
+  native location, Apple Maps and notifications
+
+Account deletion, which Apple also requires, is already in the user menu.
 
 ## Project layout
 
@@ -110,3 +194,4 @@ shared/
 | GET | `/api/criteria`, `/api/featured-dishes` | Public |
 | POST | `/api/register`, `/api/login`, `/api/logout` | Public |
 | GET | `/api/user`, `/api/admin/check` | Logged in |
+| DELETE | `/api/user` (body: `password`) | Logged in, not admins |
