@@ -12,6 +12,7 @@ import AuthPage from "@/pages/auth-page";
 import AdminDashboard from "@/pages/admin-dashboard";
 import TermsPage from "@/pages/terms";
 import PrivacyPage from "@/pages/privacy";
+import SupportPage from "@/pages/support";
 import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -35,6 +36,7 @@ function Router() {
       <Route path="/auth" component={AuthPage}/>
       <Route path="/terms" component={TermsPage}/>
       <Route path="/privacy" component={PrivacyPage}/>
+      <Route path="/support" component={SupportPage}/>
       <ProtectedRoute path="/admin" component={AdminDashboard}/>
       <Route component={NotFound} />
     </Switch>

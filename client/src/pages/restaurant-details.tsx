@@ -23,6 +23,7 @@ import MapView from '@/components/map-view';
 import ReviewActions from '@/components/review-actions';
 import FollowButton from '@/components/follow-button';
 import { formatPrice } from '@/lib/utils';
+import { apiRequest } from '@/lib/queryClient';
 import { directionsUrl, getLocationIfAllowed } from '@/lib/location';
 import { CriteriaIds, type RestaurantWithRatings, type ReviewWithDetails } from '@shared/schema';
 
@@ -42,6 +43,23 @@ export default function RestaurantDetails() {
     queryKey: [`/api/restaurants/${restaurantId}/reviews`],
     enabled: !!restaurantId,
   });
+  
+  // Other restaurants closest to this one, for "You May Also Like". The
+  // nearest result is this restaurant itself, so ask for one extra.
+  const { data: nearby } = useQuery<RestaurantWithRatings[]>({
+    queryKey: ['/api/restaurants/nearby', restaurant?.latitude, restaurant?.longitude],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        lat: String(restaurant!.latitude),
+        lng: String(restaurant!.longitude),
+        limit: '4',
+      });
+      const res = await apiRequest('GET', `/api/restaurants/nearby?${params}`);
+      return res.json();
+    },
+    enabled: !!restaurant,
+  });
+  const alsoLike = (nearby ?? []).filter((r) => r.id !== restaurantId).slice(0, 3);
   
   // Show the user on the map only if they've already allowed location;
   // don't prompt just for opening a restaurant.
@@ -323,11 +341,44 @@ export default function RestaurantDetails() {
         </div>
       </div>
       
-      <div className="text-center mt-12 mb-8">
-        <h2 className="text-2xl font-heading font-bold mb-4">You May Also Like</h2>
-        <p className="text-neutral-dark mb-6">Discover more great pho restaurants in the area</p>
-        {/* This would typically show other nearby restaurants */}
-      </div>
+      {alsoLike.length > 0 && (
+        <section className="mt-12 mb-8">
+          <h2 className="text-2xl font-heading font-bold mb-2 text-center">You May Also Like</h2>
+          <p className="text-neutral-dark mb-6 text-center">More pho near {restaurant.name}</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {alsoLike.map((other) => (
+              <Link
+                key={other.id}
+                href={`/restaurants/${other.id}`}
+                className="block overflow-hidden rounded-lg bg-white shadow-md transition-shadow hover:shadow-lg"
+              >
+                <img
+                  src={other.imageUrl}
+                  alt={other.name}
+                  className="h-32 w-full object-cover"
+                  loading="lazy"
+                />
+                <div className="p-4">
+                  <h3 className="font-heading font-bold">{other.name}</h3>
+                  <div className="mt-1 flex items-center justify-between text-sm text-neutral-dark">
+                    <span>
+                      {other.distance === undefined
+                        ? other.city
+                        : other.distance < 0.1
+                          ? 'Next door'
+                          : `${other.distance.toFixed(1)} mi away`}
+                    </span>
+                    <span className="flex items-center font-medium text-primary">
+                      <Star className="mr-1 h-4 w-4" />
+                      {other.reviewCount > 0 ? other.averageRating.toFixed(1) : 'New'}
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

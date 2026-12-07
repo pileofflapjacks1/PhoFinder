@@ -349,9 +349,9 @@ export default function Home() {
                   <div className="text-primary text-5xl mb-3">
                     <Star className="h-12 w-12 mx-auto" />
                   </div>
-                  <h3 className="font-heading font-bold text-xl mb-2">Earn Reputation Points</h3>
+                  <h3 className="font-heading font-bold text-xl mb-2">Every Rating Counts</h3>
                   <p className="text-neutral-dark">
-                    Your detailed reviews help others and earn you points towards exclusive perks and recognition.
+                    Your scores for broth, meat, noodles and greens go straight into each restaurant's ratings, so the next bowl someone picks is a better one.
                   </p>
                 </div>
               </div>
