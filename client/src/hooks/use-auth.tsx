@@ -5,7 +5,7 @@ import {
   UseMutationResult,
 } from "@tanstack/react-query";
 import { User, InsertUser } from "@shared/schema";
-import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
+import { getQueryFn, apiRequest, queryClient, invalidateReviewLists } from "../lib/queryClient";
 import { setAuthToken } from "../lib/auth-token";
 
 // In the iPhone app, login and registration also return a token: store it and
@@ -58,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
+      invalidateReviewLists();
       toast({
         title: "Login successful",
         description: `Welcome back, ${user.username}!`,
@@ -79,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
+      invalidateReviewLists();
       toast({
         title: "Registration successful",
         description: `Welcome, ${user.username}!`,
@@ -103,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
+      invalidateReviewLists();
       toast({
         title: "Logout successful",
         description: "You have been logged out.",

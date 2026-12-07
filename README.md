@@ -11,6 +11,8 @@ app comes with seed data for restaurants in the Seattle area.
 - Map of restaurants and a "near you" list, using your browser's location
 - Accounts with email and password; logged-in users can write reviews
 - Users can delete their account and reviews from the user menu
+- Users can report reviews and block other users; admins handle reports from
+  the dashboard (see [Moderation](#moderation))
 - Admin dashboard for adding, editing and deleting restaurants
 - iPhone app built from the same code with Capacitor (see [iPhone app](#iphone-app))
 
@@ -85,6 +87,23 @@ To change the admin password, change `ADMIN_PASSWORD` and restart.
 | `npm run ios:build` | Builds the client for the iPhone app and copies it into the Xcode project |
 | `npm run ios:open` | Opens the Xcode project |
 
+## Moderation
+
+Apple requires apps with user-posted content to let people report it and block
+other users, and to act on reports. PhoFinder does this as follows:
+
+- **Report:** the **⋯** menu on a review has **Report review**. The user picks a
+  reason (spam, offensive, not about this restaurant, or something else) and can
+  add details. The review is then hidden for them.
+- **Block:** the same menu has **Block _username_**. Their reviews are hidden
+  for the user who blocked them. **Blocked users** in the account menu lists
+  them, with **Unblock**.
+- **Act on reports:** **Reported Reviews** at the top of the admin dashboard
+  lists reviews with open reports. **Remove review** deletes it; **Keep review**
+  dismisses the reports. Apple expects reports to be handled within 24 hours.
+
+Hidden reviews still count toward a restaurant's average ratings.
+
 ## iPhone app
 
 The iPhone app is the same React client wrapped with
@@ -156,12 +175,14 @@ Xcode.
 
 Apple requires a few things this app doesn't have yet:
 
-- Ways to report reviews and block users, plus a way for you to act on reports
+- Terms of use that people agree to when signing up, saying abusive content
+  isn't tolerated
 - A privacy policy URL that covers location and email addresses
 - Enough native features that the app isn't "just a website", for example
   native location, Apple Maps and notifications
 
-Account deletion, which Apple also requires, is already in the user menu.
+Account deletion, reporting and blocking, which Apple also requires, are
+already in place.
 
 ## Project layout
 
@@ -195,3 +216,9 @@ shared/
 | POST | `/api/register`, `/api/login`, `/api/logout` | Public |
 | GET | `/api/user`, `/api/admin/check` | Logged in |
 | DELETE | `/api/user` (body: `password`) | Logged in, not admins |
+| POST | `/api/reviews/:id/report` (body: `reason`, `details`) | Logged in |
+| GET | `/api/user/blocks` | Logged in |
+| POST/DELETE | `/api/users/:id/block` | Logged in |
+| GET | `/api/admin/reports` | Admin |
+| POST | `/api/admin/reviews/:id/dismiss-reports` | Admin |
+| DELETE | `/api/admin/reviews/:id` | Admin |

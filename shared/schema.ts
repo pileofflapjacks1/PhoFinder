@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, doublePrecision, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, doublePrecision, timestamp, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -98,6 +98,28 @@ export const insertFeaturedDishSchema = createInsertSchema(featuredDishes).omit(
   id: true,
 });
 
+// Reports of reviews by users. Each user can report a review once.
+export const REPORT_REASONS = ["spam", "offensive", "off_topic", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const reviewReports = pgTable("review_reports", {
+  id: serial("id").primaryKey(),
+  reviewId: integer("review_id").notNull(),
+  reporterId: integer("reporter_id").notNull(),
+  reason: text("reason").notNull(), // one of REPORT_REASONS
+  details: text("details"),
+  status: text("status").notNull().default("open"), // open, dismissed, removed
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [unique("review_reports_review_reporter").on(t.reviewId, t.reporterId)]);
+
+// Users a user has blocked. Their reviews are hidden from the blocker.
+export const userBlocks = pgTable("user_blocks", {
+  id: serial("id").primaryKey(),
+  blockerId: integer("blocker_id").notNull(),
+  blockedId: integer("blocked_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [unique("user_blocks_blocker_blocked").on(t.blockerId, t.blockedId)]);
+
 // Type definitions
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -133,6 +155,20 @@ export type ReviewWithDetails = Review & {
     [key: string]: number;
   };
 };
+
+// A reported review with its open reports, for the admin queue
+export type ReportedReview = {
+  review: ReviewWithDetails & { restaurantName: string };
+  reports: {
+    id: number;
+    reason: ReportReason;
+    details: string | null;
+    reporterUsername: string;
+    createdAt: Date;
+  }[];
+};
+
+export type BlockedUser = { id: number; username: string };
 
 // Pre-defined review criteria IDs for consistent usage
 export enum CriteriaIds {

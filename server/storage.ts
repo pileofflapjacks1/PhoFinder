@@ -14,6 +14,11 @@ import {
   type CriteriaRating,
   featuredDishes,
   apiTokens,
+  reviewReports,
+  userBlocks,
+  type ReportReason,
+  type ReportedReview,
+  type BlockedUser,
   type FeaturedDish,
   type InsertFeaturedDish,
   type RestaurantWithRatings,
@@ -22,7 +27,7 @@ import {
 } from "@shared/schema";
 
 import { db } from "./db";
-import { eq, and, like, desc, asc, inArray, sql } from "drizzle-orm";
+import { eq, and, or, like, desc, asc, inArray, sql } from "drizzle-orm";
 import { createHash, randomBytes } from "crypto";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -61,6 +66,18 @@ export interface IStorage {
   getReviewsForRestaurant(restaurantId: number): Promise<ReviewWithDetails[]>;
   createReview(review: InsertReview, criteriaRatings: { criteriaId: number, rating: number }[]): Promise<Review>;
   
+  getReview(id: number): Promise<Review | undefined>;
+  deleteReview(id: number): Promise<void>;
+
+  // Reporting and blocking
+  reportReview(reviewId: number, reporterId: number, reason: ReportReason, details: string | null): Promise<void>;
+  getOpenReports(): Promise<ReportedReview[]>;
+  dismissReports(reviewId: number): Promise<void>;
+  blockUser(blockerId: number, blockedId: number): Promise<void>;
+  unblockUser(blockerId: number, blockedId: number): Promise<void>;
+  getBlockedUsers(blockerId: number): Promise<BlockedUser[]>;
+  getHiddenReviewFilter(viewerId: number): Promise<{ blockedUserIds: Set<number>; reportedReviewIds: Set<number> }>;
+
   // Criteria methods
   getAllCriteria(): Promise<ReviewCriteria[]>;
   createReviewCriteria(criteria: { id: number, name: string, description: string }): Promise<ReviewCriteria>;
@@ -126,6 +143,14 @@ export class DatabaseStorage implements IStorage {
         await tx.delete(reviews).where(inArray(reviews.id, reviewIds));
       }
       await tx.delete(apiTokens).where(eq(apiTokens.userId, id));
+      await tx.delete(reviewReports).where(
+        reviewIds.length > 0
+          ? or(eq(reviewReports.reporterId, id), inArray(reviewReports.reviewId, reviewIds))
+          : eq(reviewReports.reporterId, id),
+      );
+      await tx.delete(userBlocks).where(
+        or(eq(userBlocks.blockerId, id), eq(userBlocks.blockedId, id)),
+      );
       await tx.execute(
         sql`DELETE FROM session WHERE (sess::json -> 'passport' ->> 'user')::int = ${id}`,
       );
@@ -376,6 +401,120 @@ export class DatabaseStorage implements IStorage {
     return review;
   }
   
+  async getReview(id: number): Promise<Review | undefined> {
+    const [review] = await db.select().from(reviews).where(eq(reviews.id, id));
+    return review || undefined;
+  }
+
+  // Removes a review and its ratings; its reports are kept, marked "removed".
+  async deleteReview(id: number): Promise<void> {
+    await db.transaction(async (tx) => {
+      await tx.delete(criteriaRatings).where(eq(criteriaRatings.reviewId, id));
+      await tx.delete(reviews).where(eq(reviews.id, id));
+      await tx
+        .update(reviewReports)
+        .set({ status: "removed" })
+        .where(and(eq(reviewReports.reviewId, id), eq(reviewReports.status, "open")));
+    });
+  }
+
+  // Reporting the same review twice keeps the first report.
+  async reportReview(reviewId: number, reporterId: number, reason: ReportReason, details: string | null): Promise<void> {
+    await db
+      .insert(reviewReports)
+      .values({ reviewId, reporterId, reason, details })
+      .onConflictDoNothing();
+  }
+
+  async getOpenReports(): Promise<ReportedReview[]> {
+    const rows = await db
+      .select({
+        report: reviewReports,
+        reporterUsername: users.username,
+        review: reviews,
+        restaurantName: restaurants.name,
+      })
+      .from(reviewReports)
+      .innerJoin(reviews, eq(reviewReports.reviewId, reviews.id))
+      .innerJoin(restaurants, eq(reviews.restaurantId, restaurants.id))
+      .leftJoin(users, eq(reviewReports.reporterId, users.id))
+      .where(eq(reviewReports.status, "open"))
+      .orderBy(asc(reviewReports.createdAt));
+
+    const byReview = new Map<number, ReportedReview>();
+    for (const row of rows) {
+      let entry = byReview.get(row.review.id);
+      if (!entry) {
+        const author = await this.getUser(row.review.userId);
+        const ratings = await db
+          .select()
+          .from(criteriaRatings)
+          .where(eq(criteriaRatings.reviewId, row.review.id));
+        entry = {
+          review: {
+            ...row.review,
+            username: author?.username ?? "Deleted user",
+            restaurantName: row.restaurantName,
+            criteriaRatings: Object.fromEntries(ratings.map((r) => [r.criteriaId, r.rating])),
+          },
+          reports: [],
+        };
+        byReview.set(row.review.id, entry);
+      }
+      entry.reports.push({
+        id: row.report.id,
+        reason: row.report.reason as ReportReason,
+        details: row.report.details,
+        reporterUsername: row.reporterUsername ?? "Deleted user",
+        createdAt: row.report.createdAt,
+      });
+    }
+    return Array.from(byReview.values());
+  }
+
+  async dismissReports(reviewId: number): Promise<void> {
+    await db
+      .update(reviewReports)
+      .set({ status: "dismissed" })
+      .where(and(eq(reviewReports.reviewId, reviewId), eq(reviewReports.status, "open")));
+  }
+
+  async blockUser(blockerId: number, blockedId: number): Promise<void> {
+    await db.insert(userBlocks).values({ blockerId, blockedId }).onConflictDoNothing();
+  }
+
+  async unblockUser(blockerId: number, blockedId: number): Promise<void> {
+    await db
+      .delete(userBlocks)
+      .where(and(eq(userBlocks.blockerId, blockerId), eq(userBlocks.blockedId, blockedId)));
+  }
+
+  async getBlockedUsers(blockerId: number): Promise<BlockedUser[]> {
+    return db
+      .select({ id: users.id, username: users.username })
+      .from(userBlocks)
+      .innerJoin(users, eq(userBlocks.blockedId, users.id))
+      .where(eq(userBlocks.blockerId, blockerId))
+      .orderBy(asc(users.username));
+  }
+
+  // Reviews a viewer shouldn't see: those by users they blocked, and those
+  // they reported (even if an admin decided to keep the review).
+  async getHiddenReviewFilter(viewerId: number) {
+    const blocks = await db
+      .select({ id: userBlocks.blockedId })
+      .from(userBlocks)
+      .where(eq(userBlocks.blockerId, viewerId));
+    const reports = await db
+      .select({ id: reviewReports.reviewId })
+      .from(reviewReports)
+      .where(eq(reviewReports.reporterId, viewerId));
+    return {
+      blockedUserIds: new Set(blocks.map((b) => b.id)),
+      reportedReviewIds: new Set(reports.map((r) => r.id)),
+    };
+  }
+
   // Criteria methods
   async getAllCriteria(): Promise<ReviewCriteria[]> {
     return db.select().from(reviewCriteria);
