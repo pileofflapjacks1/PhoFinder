@@ -5,7 +5,7 @@ import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
-import { User as SelectUser } from "@shared/schema";
+import { User as SelectUser, TERMS_VERSION } from "@shared/schema";
 
 declare global {
   namespace Express {
@@ -148,11 +148,14 @@ export function setupAuth(app: Express) {
   // Registration endpoint
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { username, email, password } = req.body;
+      const { username, email, password, acceptTerms } = req.body;
       
       // Validate input
       if (!username || !email || !password) {
         return res.status(400).json({ message: "Username, email, and password are required" });
+      }
+      if (acceptTerms !== true) {
+        return res.status(400).json({ message: "You must agree to the Terms of Use" });
       }
       
       // Check if username or email already exists
@@ -168,11 +171,15 @@ export function setupAuth(app: Express) {
       
       // Create new user with hashed password
       const hashedPassword = await hashPassword(password);
-      const user = await storage.createUser({
+      const created = await storage.createUser({
         username,
         email,
         password: hashedPassword
       });
+      const user = (await storage.updateUser(created.id, {
+        termsVersion: TERMS_VERSION,
+        termsAcceptedAt: new Date(),
+      }))!;
       
       // Sanitize user object before returning
       const { password: _, ...safeUser } = user;
@@ -244,6 +251,23 @@ export function setupAuth(app: Express) {
     // Sanitize user object before returning
     const { password, ...safeUser } = req.user;
     res.json(safeUser);
+  });
+
+  // Agree to the current Terms of Use (existing users, or after the terms change)
+  app.post("/api/user/accept-terms", async (req, res, next) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    try {
+      const user = await storage.updateUser(req.user.id, {
+        termsVersion: TERMS_VERSION,
+        termsAcceptedAt: new Date(),
+      });
+      const { password, ...safeUser } = user!;
+      res.json(safeUser);
+    } catch (error) {
+      next(error);
+    }
   });
 
   // Delete the current user's account and everything tied to it. Apple

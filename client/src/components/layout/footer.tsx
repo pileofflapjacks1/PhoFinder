@@ -39,6 +39,7 @@ export default function Footer() {
               <li><Link href="/" className="text-neutral-medium hover:text-white transition-colors">Home</Link></li>
               <li><Link href="/?sort=rating" className="text-neutral-medium hover:text-white transition-colors">Top Rated</Link></li>
               <li><Link href="/?nearby=true" className="text-neutral-medium hover:text-white transition-colors">Near Me</Link></li>
+              <li><Link href="/terms" className="text-neutral-medium hover:text-white transition-colors">Terms of Use</Link></li>
               <li><Link href="/restaurants/1/review" className="text-neutral-medium hover:text-white transition-colors">Write a Review</Link></li>
               <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Restaurant Owners</a></li>
             </ul>

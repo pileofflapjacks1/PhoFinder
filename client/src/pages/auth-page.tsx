@@ -11,6 +11,8 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { NoodlePattern } from "@/assets/patterns";
+import { Checkbox } from "@/components/ui/checkbox";
+import TermsDialog from "@/components/terms-dialog";
 
 // Login form schema
 const loginSchema = z.object({
@@ -23,6 +25,7 @@ const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
+  acceptTerms: z.boolean().refine((v) => v, "You must agree to the Terms of Use"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -56,6 +59,7 @@ export default function AuthPage() {
       username: "",
       email: "",
       password: "",
+      acceptTerms: false,
     },
   });
   
@@ -182,7 +186,32 @@ export default function AuthPage() {
                               </FormItem>
                             )}
                           />
-
+                          <FormField
+                            control={registerForm.control}
+                            name="acceptTerms"
+                            render={({ field }) => (
+                              <FormItem>
+                                <div className="flex items-start space-x-2">
+                                  <FormControl>
+                                    <Checkbox
+                                      checked={field.value}
+                                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                                    />
+                                  </FormControl>
+                                  <FormLabel className="font-normal leading-snug">
+                                    I agree to the{" "}
+                                    <TermsDialog>
+                                      <button type="button" className="text-primary underline">
+                                        Terms of Use
+                                      </button>
+                                    </TermsDialog>
+                                    , including no tolerance for objectionable content or abusive users.
+                                  </FormLabel>
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
                         </CardContent>
                         <CardFooter>
                           <Button 

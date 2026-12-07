@@ -49,7 +49,7 @@ export interface IStorage {
   createApiToken(userId: number): Promise<string>;
   getUserByApiToken(token: string): Promise<User | undefined>;
   deleteApiToken(token: string): Promise<void>;
-  updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin">>): Promise<User | undefined>;
+  updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin" | "termsVersion" | "termsAcceptedAt">>): Promise<User | undefined>;
   
   // Restaurant methods
   getAllRestaurants(): Promise<Restaurant[]>;
@@ -124,7 +124,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
   
-  async updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin">>): Promise<User | undefined> {
+  async updateUser(id: number, data: Partial<Pick<User, "password" | "isAdmin" | "termsVersion" | "termsAcceptedAt">>): Promise<User | undefined> {
     const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
     return user || undefined;
   }

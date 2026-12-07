@@ -6,7 +6,8 @@ import {
   insertRestaurantSchema, 
   insertReviewSchema, 
   insertCriteriaRatingSchema,
-  REPORT_REASONS
+  REPORT_REASONS,
+  TERMS_VERSION
 } from "@shared/schema";
 import { setupAuth } from "./auth";
 
@@ -198,6 +199,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const restaurant = await storage.getRestaurant(restaurantId);
       if (!restaurant) {
         return res.status(404).json({ message: "Restaurant not found" });
+      }
+
+      // Posting requires agreeing to the current Terms of Use.
+      if (req.user!.termsVersion !== TERMS_VERSION) {
+        return res.status(403).json({
+          message: "Please agree to the Terms of Use before posting a review",
+          code: "terms_required",
+        });
       }
 
       // restaurantId comes from the URL and userId from the session, so the

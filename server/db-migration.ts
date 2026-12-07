@@ -40,6 +40,13 @@ async function runMigration() {
       console.log("Email column already exists, skipping migration.");
     }
     
+    // Terms of Use acceptance (see users.termsVersion in shared/schema.ts)
+    await pool.query(`
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS terms_version TEXT,
+        ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP
+    `);
+
     // Login tokens for the iPhone app (see apiTokens in shared/schema.ts)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS api_tokens (

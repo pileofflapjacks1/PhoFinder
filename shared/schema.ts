@@ -11,7 +11,14 @@ export const users = pgTable("users", {
   name: text("name"),
   isAdmin: boolean("is_admin").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  // Which version of the Terms of Use the user agreed to, and when
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at"),
 });
+
+// Change this whenever the Terms of Use change. Users who agreed to an older
+// version are asked to agree again before posting a review.
+export const TERMS_VERSION = "2026-12-07";
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
