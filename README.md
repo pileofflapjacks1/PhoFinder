@@ -13,6 +13,8 @@ app comes with seed data for restaurants in the Seattle area.
 - Users can delete their account and reviews from the user menu
 - Users can report reviews and block other users; admins handle reports from
   the dashboard (see [Moderation](#moderation))
+- Terms of Use that people agree to at sign-up and before posting (see
+  [Terms of Use](#terms-of-use))
 - Admin dashboard for adding, editing and deleting restaurants
 - iPhone app built from the same code with Capacitor (see [iPhone app](#iphone-app))
 
@@ -59,6 +61,7 @@ sample reviews.
 | `ADMIN_EMAIL` | No | Email of the `admin` account when it is first created. Defaults to `admin@example.com`. |
 | `VITE_GOOGLE_MAPS_API_KEY` | For the map | Google Maps JavaScript API key. Without it the map does not load. |
 | `VITE_API_URL` | iPhone build only | Public HTTPS address of your server, set in `.env.ios`. See [iPhone app](#iphone-app). |
+| `VITE_CONTACT_EMAIL` | Recommended | Contact email shown in the Terms of Use. Without it the terms say "Contact the PhoFinder team". |
 | `CORS_ORIGINS` | No | Extra comma-separated origins allowed to call the API. The iPhone app's origin is already allowed. |
 
 On Replit, add these under **Secrets**.
@@ -103,6 +106,24 @@ other users, and to act on reports. PhoFinder does this as follows:
   dismisses the reports. Apple expects reports to be handled within 24 hours.
 
 Hidden reviews still count toward a restaurant's average ratings.
+
+## Terms of Use
+
+The terms are at `/terms`, linked from the footer, the sign-up form and the
+"before you post" step. The text is in `client/src/components/terms-content.tsx`.
+It's a starting draft: read it, adjust it to your situation, and consider having
+a lawyer review it before you publish the app.
+
+- Signing up requires ticking "I agree to the Terms of Use". The server rejects
+  registrations without it.
+- The server records which version each user agreed to, and when
+  (`users.terms_version` and `users.terms_accepted_at`).
+- Posting a review requires agreeing to the current version. Accounts from
+  before the terms existed see an **I agree** step before the review form.
+
+**When you change the terms,** update `TERMS_VERSION` in `shared/schema.ts`
+to the new effective date. Everyone is then asked to agree again before their
+next review.
 
 ## iPhone app
 
@@ -175,14 +196,12 @@ Xcode.
 
 Apple requires a few things this app doesn't have yet:
 
-- Terms of use that people agree to when signing up, saying abusive content
-  isn't tolerated
 - A privacy policy URL that covers location and email addresses
 - Enough native features that the app isn't "just a website", for example
   native location, Apple Maps and notifications
 
-Account deletion, reporting and blocking, which Apple also requires, are
-already in place.
+Account deletion, reporting, blocking and Terms of Use, which Apple also
+requires, are already in place.
 
 ## Project layout
 
@@ -213,7 +232,8 @@ shared/
 | POST | `/api/restaurants/:id/reviews` | Logged in |
 | POST/PUT/DELETE | `/api/restaurants`, `/api/restaurants/:id` | Admin |
 | GET | `/api/criteria`, `/api/featured-dishes` | Public |
-| POST | `/api/register`, `/api/login`, `/api/logout` | Public |
+| POST | `/api/register` (needs `acceptTerms: true`), `/api/login`, `/api/logout` | Public |
+| POST | `/api/user/accept-terms` | Logged in |
 | GET | `/api/user`, `/api/admin/check` | Logged in |
 | DELETE | `/api/user` (body: `password`) | Logged in, not admins |
 | POST | `/api/reviews/:id/report` (body: `reason`, `details`) | Logged in |

@@ -15,7 +15,9 @@ import { ThemedRating } from '@/components/ui/themed-rating';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { queryClient } from '@/lib/queryClient';
-import { CriteriaIds, type RestaurantWithRatings } from '@shared/schema';
+import { CriteriaIds, TERMS_VERSION, type RestaurantWithRatings } from '@shared/schema';
+import { useAuth } from '@/hooks/use-auth';
+import AcceptTermsCard from '@/components/accept-terms-card';
 
 // Form schema with Zod validation
 const reviewSchema = z.object({
@@ -36,6 +38,7 @@ export default function AddReview() {
   const [, params] = useRoute('/restaurants/:id/review');
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user } = useAuth();
   const restaurantId = params?.id ? parseInt(params.id) : null;
   
   // Criteria state for UI
@@ -158,6 +161,14 @@ export default function AddReview() {
             </Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+  
+  if (user && user.termsVersion !== TERMS_VERSION) {
+    return (
+      <div className="container mx-auto px-4 py-12">
+        <AcceptTermsCard onCancel={() => setLocation(`/restaurants/${restaurantId}`)} />
       </div>
     );
   }

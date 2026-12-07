@@ -36,6 +36,7 @@ type RegisterData = {
   username: string;
   email: string;
   password: string;
+  acceptTerms: boolean;
 };
 
 export const AuthContext = createContext<AuthContextType | null>(null);
