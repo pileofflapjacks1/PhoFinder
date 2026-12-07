@@ -15,6 +15,7 @@ app comes with seed data for restaurants in the Seattle area.
   the dashboard (see [Moderation](#moderation))
 - Terms of Use that people agree to at sign-up and before posting (see
   [Terms of Use](#terms-of-use))
+- A Privacy Policy at `/privacy` (see [Privacy Policy](#privacy-policy))
 - Admin dashboard for adding, editing and deleting restaurants
 - iPhone app built from the same code with Capacitor (see [iPhone app](#iphone-app))
 
@@ -61,7 +62,7 @@ sample reviews.
 | `ADMIN_EMAIL` | No | Email of the `admin` account when it is first created. Defaults to `admin@example.com`. |
 | `VITE_GOOGLE_MAPS_API_KEY` | For the map | Google Maps JavaScript API key. Without it the map does not load. |
 | `VITE_API_URL` | iPhone build only | Public HTTPS address of your server, set in `.env.ios`. See [iPhone app](#iphone-app). |
-| `VITE_CONTACT_EMAIL` | Recommended | Contact email shown in the Terms of Use. Without it the terms say "Contact the PhoFinder team". |
+| `VITE_CONTACT_EMAIL` | Recommended | Contact email shown in the Terms of Use and Privacy Policy. Without it they say "contact the PhoFinder team". |
 | `CORS_ORIGINS` | No | Extra comma-separated origins allowed to call the API. The iPhone app's origin is already allowed. |
 
 On Replit, add these under **Secrets**.
@@ -124,6 +125,46 @@ a lawyer review it before you publish the app.
 **When you change the terms,** update `TERMS_VERSION` in `shared/schema.ts`
 to the new effective date. Everyone is then asked to agree again before their
 next review.
+
+## Privacy Policy
+
+The policy is at `/privacy`, linked from the footer and the sign-up form. The
+text is in `client/src/components/privacy-content.tsx`. It's a starting draft
+written to match what the app does today; read it and consider a lawyer review
+before you publish.
+
+**Keep it accurate.** If you add analytics, ads, crash reporting, a newsletter,
+photo uploads or anything else that collects data, update the policy, its
+`PRIVACY_EFFECTIVE_DATE`, and your App Store privacy answers.
+
+What the policy relies on in the code:
+
+- Passwords and app tokens are stored hashed; location is used per request and
+  never stored.
+- Server logs record only method, path, status and timing (plus the message of
+  error responses), never response bodies, so no emails or tokens.
+- The only outside services the client contacts are Google Maps and Unsplash
+  images.
+- Deleting an account removes the account, reviews, reports, blocks, tokens and
+  sessions.
+
+### App Store privacy answers
+
+App Store Connect asks what data the app collects (**App Privacy**). Based on
+the code today, these are the likely answers. Check them against Apple's
+current definitions before submitting:
+
+| Data type | Collected? | Purpose | Linked to user | Used for tracking |
+| --- | --- | --- | --- | --- |
+| Contact Info → Email Address | Yes | App Functionality | Yes | No |
+| User Content → Other User Content (reviews, reports) | Yes | App Functionality | Yes | No |
+| Identifiers → User ID | Yes | App Functionality | Yes | No |
+| Location → Precise Location | No: used for the request and not stored | | | |
+| Location → Coarse Location | Possibly, if the map shows: Google Maps receives the map area and IP address | App Functionality | No | No |
+| Everything else (analytics, ads, purchases, contacts, health, browsing) | No | | | |
+
+Use `https://<your-server>/privacy` as the **Privacy Policy URL** in App Store
+Connect.
 
 ## iPhone app
 
@@ -194,14 +235,14 @@ Xcode.
 
 ### Before submitting to the App Store
 
-Apple requires a few things this app doesn't have yet:
+One thing Apple requires that this app doesn't have yet:
 
-- A privacy policy URL that covers location and email addresses
 - Enough native features that the app isn't "just a website", for example
   native location, Apple Maps and notifications
 
-Account deletion, reporting, blocking and Terms of Use, which Apple also
-requires, are already in place.
+Account deletion, reporting, blocking, Terms of Use and a Privacy Policy, which
+Apple also requires, are already in place. Add the Privacy Policy URL and the
+[privacy answers](#app-store-privacy-answers) in App Store Connect.
 
 ## Project layout
 

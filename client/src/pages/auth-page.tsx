@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { NoodlePattern } from "@/assets/patterns";
 import { Checkbox } from "@/components/ui/checkbox";
-import TermsDialog from "@/components/terms-dialog";
+import { PrivacyDialog, TermsDialog } from "@/components/legal-dialog";
 
 // Login form schema
 const loginSchema = z.object({
@@ -205,7 +205,14 @@ export default function AuthPage() {
                                         Terms of Use
                                       </button>
                                     </TermsDialog>
-                                    , including no tolerance for objectionable content or abusive users.
+                                    , including no tolerance for objectionable content or abusive users,
+                                    and I've read the{" "}
+                                    <PrivacyDialog>
+                                      <button type="button" className="text-primary underline">
+                                        Privacy Policy
+                                      </button>
+                                    </PrivacyDialog>
+                                    .
                                   </FormLabel>
                                 </div>
                                 <FormMessage />

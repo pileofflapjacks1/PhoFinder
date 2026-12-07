@@ -1,14 +1,12 @@
 import React from 'react';
 import { Link } from 'wouter';
-import { IceCreamBowl, Facebook, Twitter, Instagram, Linkedin, Send } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { IceCreamBowl, Facebook, Twitter, Instagram, Linkedin } from 'lucide-react';
 
 export default function Footer() {
   return (
     <footer className="bg-neutral-dark text-white py-12">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <div>
             <h3 className="font-heading font-bold text-lg mb-4 flex items-center">
               <IceCreamBowl className="h-5 w-5 mr-2" />
@@ -55,31 +53,13 @@ export default function Footer() {
               <li><a href="#" className="text-neutral-medium hover:text-white transition-colors">Contact Us</a></li>
             </ul>
           </div>
-          
-          <div>
-            <h3 className="font-heading font-bold text-lg mb-4">Stay Connected</h3>
-            <p className="text-neutral-medium mb-4">
-              Subscribe to our newsletter for the latest pho news and reviews.
-            </p>
-            <div className="flex">
-              <Input
-                type="email"
-                placeholder="Your email"
-                className="rounded-r-none"
-              />
-              <Button className="rounded-l-none bg-primary hover:bg-primary-dark">
-                <Send size={16} />
-              </Button>
-            </div>
-          </div>
         </div>
         
         <div className="border-t border-neutral-medium mt-8 pt-8 text-center text-neutral-medium">
           <p>&copy; {new Date().getFullYear()} PhởNomenon. All rights reserved.</p>
           <div className="flex justify-center space-x-4 mt-4">
-            <a href="#" className="text-neutral-medium hover:text-white transition-colors">Privacy Policy</a>
-            <a href="#" className="text-neutral-medium hover:text-white transition-colors">Terms of Service</a>
-            <a href="#" className="text-neutral-medium hover:text-white transition-colors">Cookie Policy</a>
+            <Link href="/privacy" className="text-neutral-medium hover:text-white transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="text-neutral-medium hover:text-white transition-colors">Terms of Use</Link>
           </div>
         </div>
       </div>
