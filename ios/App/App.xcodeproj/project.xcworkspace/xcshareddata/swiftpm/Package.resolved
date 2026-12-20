@@ -1,0 +1,15 @@
+{
+  "originHash" : "5915cd4250d7ababe5cb0c4c4f2a1807adea816fa1e8bacb020ff85b7b8e0edf",
+  "pins" : [
+    {
+      "identity" : "ion-ios-geolocation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ionic-team/ion-ios-geolocation.git",
+      "state" : {
+        "revision" : "37e808a624268af58bbd5a804c92fee487449de8",
+        "version" : "3.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
